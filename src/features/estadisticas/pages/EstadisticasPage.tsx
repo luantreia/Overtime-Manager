@@ -12,20 +12,11 @@ import { DataTable } from 'overtime-kit';
 
 
 
-const RESULTADO_LABELS: Record<'W' | 'D' | 'L', string> = {
-  W: 'Victoria',
-  D: 'Empate',
-  L: 'Derrota',
-};
-
 const EstadisticasPage = () => {
   const { jugadorSeleccionado } = useJugador();
   const { addToast } = useToast();
   const [resumen, setResumen] = useState<any | null>(null);
   const [estadisticasPorPartido, setEstadisticasPorPartido] = useState<any[]>([]);
-  const [historial, setHistorial] = useState<
-    { fecha: string; resultado: 'W' | 'D' | 'L'; puntosAnotados: number; puntosRecibidos: number }[]
-  >([]);
   const [loading, setLoading] = useState(false);
   const [modalAbierto, setModalAbierto] = useState(false);
   useEffect(() => {
@@ -33,7 +24,6 @@ const EstadisticasPage = () => {
     if (!jugadorId) {
       setResumen(null);
       setEstadisticasPorPartido([]);
-      setHistorial([]);
       return;
     }
 
@@ -46,15 +36,6 @@ const EstadisticasPage = () => {
         if (isCancelled) return;
         setResumen(datos);
         setEstadisticasPorPartido(datos.estadisticasPorPartido || []);
-        // Mapear un historial simple si viene información por partido
-        setHistorial(
-          (datos.estadisticasPorPartido || []).map((p: any) => ({
-            fecha: p.fecha,
-            resultado: 'D' as const,
-            puntosAnotados: p.marcadorLocal ?? 0,
-            puntosRecibidos: p.marcadorVisitante ?? 0,
-          })),
-        );
       } catch (err) {
         console.error(err);
         if (!isCancelled) {
@@ -163,28 +144,6 @@ const EstadisticasPage = () => {
             ]}
           />
         </div>
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-        <header className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Historial de resultados</h2>
-            <p className="text-sm text-slate-500">Detalle completo de los encuentros registrados.</p>
-          </div>
-          <span className="text-xs uppercase tracking-wide text-muted">{historial.length} partidos</span>
-        </header>
-        <DataTable
-          caption="Historial de resultados"
-          data={historial}
-          rowKey={(item) => item.fecha}
-          empty="Sin resultados recientes."
-          columns={[
-            { id: 'fecha', header: 'Fecha', sortValue: (i) => (i.fecha ? new Date(i.fecha) : null), cell: (i) => formatDate(i.fecha) },
-            { id: 'resultado', header: 'Resultado', sortValue: (i) => RESULTADO_LABELS[i.resultado], cell: (i) => <span className="font-medium text-slate-900">{RESULTADO_LABELS[i.resultado]}</span> },
-            { id: 'anotados', header: 'Puntos anotados', align: 'right', sortValue: (i) => i.puntosAnotados, cell: (i) => i.puntosAnotados },
-            { id: 'recibidos', header: 'Puntos recibidos', align: 'right', sortValue: (i) => i.puntosRecibidos, cell: (i) => i.puntosRecibidos },
-          ]}
-        />
       </section>
 
       <ModalSolicitudEstadisticas
