@@ -117,7 +117,7 @@ export interface TemporadaJugador {
   };
   fechaInicio?: string;
   fechaFin?: string | null;
-  estado?: 'activo' | 'baja' | string;
+  estado?: 'aceptado' | 'baja' | 'suspendido' | 'activo';
   rol?: string;
   descripcion?: string;
 }

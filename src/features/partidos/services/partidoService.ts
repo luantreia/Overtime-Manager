@@ -4,7 +4,9 @@ import { isValidObjectId, InvalidObjectIdError } from '../../../shared/utils/val
 
 type PartidoQuery = {
   equipoId: string;
-  estado?: 'pendiente' | 'confirmado' | 'finalizado' | 'cancelado';
+  // Estado de UI: se traduce al enum del backend antes de mandarlo (un valor fuera del enum
+  // no da error, devuelve 0 partidos).
+  estado?: Partido['estado'];
   competenciaId?: string;
 };
 
@@ -260,7 +262,8 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 export const getPartidos = async ({ equipoId, estado, competenciaId }: PartidoQuery): Promise<Partido[]> => {
   const params = new URLSearchParams();
   if (equipoId) params.set('equipo', equipoId);
-  if (estado) params.set('estado', estado);
+  const estadoBackend = estado ? mapEstadoPartidoToBackend(estado) : undefined;
+  if (estadoBackend) params.set('estado', estadoBackend);
   if (competenciaId) params.set('competencia', competenciaId);
 
   const partidos = await authFetch<BackendPartido[]>(`/partidos?${params.toString()}`);
