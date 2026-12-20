@@ -112,7 +112,7 @@ const DashboardPage = () => {
     <div className="space-y-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Hola, {greetingName}</h1>
-        <p className="text-sm text-slate-500">Panel de gestión del jugador seleccionado.</p>
+        <p className="text-sm text-slate-500">Tus partidos, tus entrenamientos y cómo te viene yendo.</p>
       </header>
 
       <section className="space-y-3">
@@ -126,12 +126,12 @@ const DashboardPage = () => {
           <PartidoCard partido={proximoPartido} variante="proximo" />
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-500">
-            No hay partidos programados por ahora.
+            No hay partidos programados por ahora. Aparecen acá cuando tu equipo tenga uno cargado.
           </div>
         )}
       </section>
 
-      {proximoEntrenamiento && (
+      {proximoEntrenamiento ? (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Próximo entrenamiento</h2>
@@ -139,7 +139,13 @@ const DashboardPage = () => {
           </div>
           <EntrenamientoRespuestaCard entrenamiento={proximoEntrenamiento} />
         </section>
-      )}
+      ) : !loading ? (
+        // Antes, sin entrenamientos el bloque desaparecía sin explicar nada.
+        <section className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-6 text-sm text-slate-500">
+          <p className="font-semibold text-slate-700">No tenés entrenamientos convocados</p>
+          <p className="mt-1">Los crea tu DT. Si tu equipo entrena y no ves nada, pedile que te sume al plantel.</p>
+        </section>
+      ) : null}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -160,7 +166,7 @@ const DashboardPage = () => {
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-500">
-            Todavía no hay estadísticas registradas para este jugador.
+            Todavía no hay estadísticas tuyas. Se cargan desde las planillas de los partidos que jugás.
           </div>
         )}
       </section>
