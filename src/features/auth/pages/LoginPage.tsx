@@ -14,7 +14,18 @@ const LoginPage = () => {
   const ingresar = (email: string, password: string) => login(email, password);
 
   return (
-    <AuthLayout marca="OT" titulo="Overtime Manager" subtitulo="Tu panel de jugador">
+    <AuthLayout
+      marca="OT"
+      titulo="Overtime Manager"
+      subtitulo="Tu panel de jugador"
+      // Manager no tiene registro propio: la cuenta nace al reclamar el perfil con el link del DT.
+      // Sin esta línea, quien llega sin link no tiene cómo saber qué hacer.
+      pie={
+        <p>
+          ¿Primera vez? Pedile a tu DT el link para reclamar tu perfil de jugador: con ese link creás tu cuenta.
+        </p>
+      }
+    >
       <LoginForm
         onSubmit={ingresar}
         onSuccess={() => {
