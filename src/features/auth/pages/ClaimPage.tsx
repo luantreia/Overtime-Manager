@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import {
@@ -49,6 +49,7 @@ const ClaimPage = () => {
   const [datos, setDatos] = useState({ nombre: '', email: '', password: '', confirmPassword: '' });
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailYaRegistrado, setEmailYaRegistrado] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -82,6 +83,7 @@ const ClaimPage = () => {
     evento.preventDefault();
     if (!token) return;
     setError(null);
+    setEmailYaRegistrado(false);
 
     if (datos.password !== datos.confirmPassword) {
       setError('Las contraseñas no coinciden');
@@ -111,6 +113,8 @@ const ClaimPage = () => {
       navigate('/perfil', { replace: true });
     } catch (err) {
       const mensaje = (err as { message?: string })?.message || 'No pudimos reclamar el perfil.';
+      // El backend responde "El email ya está registrado": sin más, era un callejón sin salida.
+      setEmailYaRegistrado(/ya est[aá] registrado/i.test(mensaje));
       setError(mensaje);
       addToast({ type: 'error', title: 'No se pudo reclamar', message: mensaje });
     } finally {
@@ -135,6 +139,10 @@ const ClaimPage = () => {
               <p className="mt-4 text-xs text-slate-300/70">
                 Las invitaciones vencen y son de un solo uso. Pedile a tu entrenador que te
                 genere una nueva.
+              </p>
+              <p className="mt-3 text-sm text-slate-200/80">
+                ¿Ya la usaste?{' '}
+                <Link to="/login" className="font-semibold text-white underline">Ingresá con tu cuenta</Link>
               </p>
             </>
           )}
@@ -229,7 +237,18 @@ const ClaimPage = () => {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-rose-500/20 px-3 py-2 text-sm text-rose-100">{error}</p>
+              emailYaRegistrado ? (
+                <div className="rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-50">
+                  <p className="font-semibold">Ese email ya tiene una cuenta en Overtime.</p>
+                  <p className="mt-1">
+                    Si ya reclamaste este perfil antes,{' '}
+                    <Link to="/login" className="font-semibold underline">ingresá con tu cuenta</Link>. Si no,
+                    usá otro email o avisale a tu DT.
+                  </p>
+                </div>
+              ) : (
+                <p className="rounded-lg bg-rose-500/20 px-3 py-2 text-sm text-rose-100">{error}</p>
+              )
             )}
 
             <button
