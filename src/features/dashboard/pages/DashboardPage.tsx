@@ -11,7 +11,17 @@ import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import EstadisticaCard from '../../../shared/components/EstadisticaCard';
 import { ShieldCheckIcon, ChartBarIcon, ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
 import EntrenamientoRespuestaCard from '../../entrenamientos/components/EntrenamientoRespuestaCard';
-import { getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
+import { admiteRespuesta, getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
+import { usePendientesDelJugador } from '../../../app/hooks/usePendientesDelJugador';
+
+const formatearCuando = (iso: string) =>
+  new Date(iso).toLocaleString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 const DashboardPage = () => {
   const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
@@ -22,7 +32,10 @@ const DashboardPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [partidosFallidos, setPartidosFallidos] = useState(0);
-  const [proximoEntrenamiento, setProximoEntrenamiento] = useState<MiEntrenamiento | null>(null);
+  const [futurosEntrenamientos, setFuturosEntrenamientos] = useState<MiEntrenamiento[]>([]);
+  const [ultimosPorEquipo, setUltimosPorEquipo] = useState<Record<string, PartidoMapeado[]>>({});
+  // Solicitudes por resolver: mismo conteo que el badge de Notificaciones (contarPendientesBandeja).
+  const pendientesBandeja = usePendientesDelJugador();
   // Cada carga toma un número; si llega otra (cambio de jugador o reintento) la vieja se descarta.
   const cargaActual = useRef(0);
 
@@ -30,11 +43,12 @@ const DashboardPage = () => {
   useEffect(() => {
     getMisEntrenamientos()
       .then((lista) => {
-        const futuros = lista.filter((e) => e.estado !== 'cancelado' && new Date(e.fecha).getTime() >= Date.now());
-        // Primero el que todavía no respondiste: es el que pide una acción.
-        setProximoEntrenamiento(futuros.find((e) => e.respuesta === 'sin_respuesta') ?? futuros[0] ?? null);
+        const futuros = lista
+          .filter((e) => e.estado !== 'cancelado' && new Date(e.fecha).getTime() >= Date.now())
+          .sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
+        setFuturosEntrenamientos(futuros);
       })
-      .catch(() => setProximoEntrenamiento(null));
+      .catch(() => setFuturosEntrenamientos([]));
   }, []);
 
   const greetingName = useMemo(() => jugadorSeleccionado?.nombre ?? 'jugador', [jugadorSeleccionado]);
@@ -45,6 +59,7 @@ const DashboardPage = () => {
     // Nunca mostrar datos del jugador anterior mientras carga o si falla.
     setResumen(null);
     setFuturosPorEquipo({});
+    setUltimosPorEquipo({});
     setError(false);
     setPartidosFallidos(0);
     if (!jugadorId) return;
@@ -88,6 +103,18 @@ const DashboardPage = () => {
           .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime());
       });
       setFuturosPorEquipo(porEquipo);
+
+      // Último resultado: partidos finalizados del equipo, más reciente primero.
+      const ultimos: Record<string, PartidoMapeado[]> = {};
+      equipos.forEach((eq, indice) => {
+        ultimos[eq.id] = partidosPorEquipo[indice]
+          .filter((p) => {
+            const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
+            return p.estado === 'finalizado' && fecha !== null && !Number.isNaN(fecha.getTime());
+          })
+          .sort((a, b) => new Date(b.fechaISO).getTime() - new Date(a.fechaISO).getTime());
+      });
+      setUltimosPorEquipo(ultimos);
     } catch (err) {
       console.error(err);
       if (numero === cargaActual.current) setError(true);
@@ -109,6 +136,19 @@ const DashboardPage = () => {
   const nombreEquipoProximo = equipoSeleccionado
     ? equipoSeleccionado.nombre
     : equipos.find((e) => e.id === proximoGlobal?.equipoId)?.nombre ?? null;
+
+  // Entrenamientos: el próximo sin responder es el que pide una acción; la franja cuenta todos.
+  const sinResponder = futurosEntrenamientos.filter((e) => admiteRespuesta(e) && e.respuesta === 'sin_respuesta');
+  const proximoSinResponder = sinResponder[0] ?? null;
+  const proximoEntrenamiento = futurosEntrenamientos.find((e) => e.respuesta === 'sin_respuesta') ?? futurosEntrenamientos[0] ?? null;
+
+  // Último resultado: el finalizado más reciente del equipo elegido o, en "Todos", de cualquiera.
+  const ultimoGlobal = Object.entries(ultimosPorEquipo)
+    .flatMap(([equipoId, lista]) => lista.map((partido) => ({ partido, equipoId })))
+    .sort((a, b) => new Date(b.partido.fechaISO).getTime() - new Date(a.partido.fechaISO).getTime())[0] ?? null;
+  const ultimoResultado = equipoSeleccionado
+    ? ultimosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
+    : ultimoGlobal?.partido ?? null;
 
   const cards = useMemo(() => {
     if (!resumen) return [];
@@ -167,6 +207,38 @@ const DashboardPage = () => {
 
   return (
     <div className="space-y-8">
+      {sinResponder.length > 0 || pendientesBandeja > 0 ? (
+        <section aria-label="Pendientes" className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+          <p className="font-semibold">Pendiente</p>
+          {sinResponder.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>
+                {sinResponder.length === 1
+                  ? 'Tenés 1 entrenamiento sin responder'
+                  : `Tenés ${sinResponder.length} entrenamientos sin responder`}
+                {proximoSinResponder ? (
+                  <>
+                    {' · próximo: '}
+                    <span className="font-semibold capitalize">{formatearCuando(proximoSinResponder.fecha)}</span>
+                  </>
+                ) : null}
+              </p>
+              <Link to="/entrenamientos" className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                Responder
+              </Link>
+            </div>
+          ) : null}
+          {pendientesBandeja > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>{pendientesBandeja === 1 ? '1 solicitud para resolver' : `${pendientesBandeja} solicitudes para resolver`}</p>
+              <Link to="/notificaciones" className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100">
+                Ver solicitudes
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Hola, {greetingName}</h1>
         <p className="text-sm text-slate-500">Tus partidos, tus entrenamientos y cómo te viene yendo.</p>
@@ -211,6 +283,16 @@ const DashboardPage = () => {
           </div>
         ) : null}
       </section>
+
+      {ultimoResultado && !loading ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-slate-900">Último resultado</h2>
+            <Link to="/partidos" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Ver partidos →</Link>
+          </div>
+          <PartidoCard partido={ultimoResultado} variante="resultado" />
+        </section>
+      ) : null}
 
       {proximoEntrenamiento ? (
         <section className="space-y-3">
