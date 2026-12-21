@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
 import PlayerDetails from '../components/PlayerDetails';
 import PlayerTeams from '../components/PlayerTeams';
 import ModalSolicitarIngreso from '../components/modals/ModalSolicitarIngreso';
@@ -7,25 +6,23 @@ import SolicitudModal from '../../../shared/components/SolicitudModal/SolicitudM
 import ModalGestionAdministradoresEntidad from '../../../shared/components/modalGestionAdministradoresEntidad/ModalGestionAdministradoresEntidad';
 import PlayerSolicitudesEdicion from '../components/PlayerSolicitudesEdicion';
 import PlayerStats from '../components/PlayerStats';
-import { getJugadorById, updateJugador, getJugadores, generarInvitacion } from '../services/jugadorService';
+import { updateJugador, getJugadores, generarInvitacion } from '../services/jugadorService';
 import { getEquiposDelJugador, getRelacionesPorJugadorRaw } from '../services/jugadorEquipoService';
 import { solicitarCrearContratoJugadorEquipo } from '../services/solicitudesJugadorEquipoService';
 import { getResumenEstadisticasJugador } from '../../estadisticas/services/estadisticasService';
 import { getUsuarioById, agregarAdminJugador, quitarAdminJugador, getAdminsJugador } from '../../auth/services/usersService';
-import type { Jugador, Usuario } from '../../../types';
+import type { Jugador } from '../../../types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useAuth } from '../../../app/providers/AuthContext';
 
 const PlayerProfilePage: React.FC = () => {
-  const { playerId } = useParams();
   const { addToast } = useToast();
   const [jugador, setJugador] = useState<Jugador | null>(null);
   const [loading, setLoading] = useState(false);
   const [equipos, setEquipos] = useState([] as any[]);
   const [contratosPorEquipo, setContratosPorEquipo] = useState<Record<string, any>>({});
-  const [estadisticas, setEstadisticas] = useState<any[]>([]);
-  const [, setAdminUsers] = useState<Map<string, Usuario>>(new Map());
+  const [estadisticas, setEstadisticas] = useState<Array<{ throws: number }>>([]);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [jugadoresAdministrados, setJugadoresAdministrados] = useState<Jugador[]>([]);
   const [invitacionLinks, setInvitacionLinks] = useState<Record<string, string>>({});
@@ -40,35 +37,12 @@ const PlayerProfilePage: React.FC = () => {
   const { jugadorSeleccionado } = useJugador();
   const { user } = useAuth();
 
+  // El perfil es siempre el del jugador de la cuenta (contexto). No se lee un id de la URL:
+  // así no hay forma de pedir la ficha de otra persona desde esta pantalla.
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        setLoading(true);
-        let data = null;
-        if (playerId) {
-          data = await getJugadorById(playerId);
-        } else if (jugadorSeleccionado) {
-          // usar el jugador seleccionado desde el contexto
-          data = jugadorSeleccionado;
-        } else {
-          data = null;
-        }
-
-        if (!cancelled) setJugador(data);
-      } catch (err) {
-        console.error(err);
-        addToast({ type: 'error', title: 'Error', message: 'No se pudo cargar el jugador' });
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [playerId, jugadorSeleccionado, addToast]);
+    setJugador(jugadorSeleccionado ?? null);
+    setLoading(false);
+  }, [jugadorSeleccionado]);
 
   useEffect(() => {
     if (!jugador) return;
@@ -102,16 +76,9 @@ const PlayerProfilePage: React.FC = () => {
           if (rel.estado === 'aceptado') map[equipoId] = rel;
         });
         setContratosPorEquipo(map);
-        // resumen may contain estadisticasPorPartido; map to a simple estadistica array if possible
-        const stats = (resumen?.estadisticasPorPartido || []).map((p: any) => ({
-          jugador: jugador,
-          partidosJugados: p.setsJugados ?? 0,
-          puntosPromedio: p.throws ?? 0,
-          bloqueosPromedio: 0,
-          efectividad: p.efectividad ? Number(p.efectividad) : 0,
-          faltasPromedio: 0,
-        }));
-        setEstadisticas(stats);
+        // El backend devuelve estadisticasPorPartido con throws/hits/outs/catches por partido.
+        // Solo mapeamos lo que existe; no hay promedios ni efectividad por jugador en la respuesta.
+        setEstadisticas((resumen?.estadisticasPorPartido ?? []).map((p: { throws?: number }) => ({ throws: p.throws ?? 0 })));
       } catch (err) {
         console.error('Error cargando datos adicionales del jugador', err);
       }
@@ -122,49 +89,6 @@ const PlayerProfilePage: React.FC = () => {
       cancelled = true;
     };
   }, [jugador]);
-
-  const loadAdminUsers = useCallback(async () => {
-    if (!jugador?.administradores) return;
-
-    // Use functional update to get current admin users for the cache
-    setAdminUsers(currentAdminUsers => {
-      // Only fetch users that aren't already in the cache
-      const usersToFetch = (jugador.administradores || []).filter((id: string) => !currentAdminUsers.has(id));
-
-      if (usersToFetch.length === 0) return currentAdminUsers;
-
-      // Fetch the missing users
-      Promise.all(
-        usersToFetch.map((id: string) =>
-          getUsuarioById(id)
-            .then(user => ({ user, id }))
-            .catch(() => ({
-              user: { id, nombre: id, email: 'Usuario no encontrado', rol: 'lector' } as Usuario,
-              id
-            }))
-        )
-      ).then(fetchedUsers => {
-        // Update the state with new users
-        setAdminUsers(prev => {
-          const newMap = new Map(prev);
-          fetchedUsers.forEach(({ user }) => {
-            newMap.set(user.id, user);
-          });
-          return newMap;
-        });
-      }).catch(error => {
-        console.error('Error loading admin users:', error);
-      });
-
-      return currentAdminUsers; // Return current state while fetching
-    });
-  }, [jugador?.administradores]);  useEffect(() => {
-    if (jugador?.administradores && jugador.administradores.length > 0) {
-      loadAdminUsers();
-    } else {
-      setAdminUsers(new Map());
-    }
-  }, [jugador?.administradores, loadAdminUsers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -384,7 +308,7 @@ const PlayerProfilePage: React.FC = () => {
             );
           })()}
           <PlayerSolicitudesEdicion jugadorId={jugador.id} administradores={jugador.administradores} />
-          {(user?.rol === 'admin' || user?.id === jugador.creadoPor) && (
+          {puedeInvitar(jugador) && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Administradores</h3>

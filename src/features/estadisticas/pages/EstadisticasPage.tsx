@@ -5,82 +5,84 @@ import EstadisticaCard from '../../../shared/components/EstadisticaCard';
 import { formatDate } from '../../../shared/utils/formatDate';
 import { formatNumber } from '../../../shared/utils/formatNumber';
 import { ArrowTrendingUpIcon, ChartBarIcon, ShieldCheckIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
-import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import ModalSolicitudEstadisticas from '../components/ModalSolicitudEstadisticas';
 import SeccionMisNumeros from '../components/SeccionMisNumeros';
 import { DataTable } from 'overtime-kit';
 
-
+interface ResumenJugador {
+  partidosJugados?: number;
+  totales?: { throws?: number; hits?: number; outs?: number; catches?: number };
+  estadisticasPorPartido?: any[];
+}
 
 const EstadisticasPage = () => {
   const { jugadorSeleccionado } = useJugador();
-  const { addToast } = useToast();
-  const [resumen, setResumen] = useState<any | null>(null);
+  const jugadorId = jugadorSeleccionado?.id;
+  const [resumen, setResumen] = useState<ResumenJugador | null>(null);
   const [estadisticasPorPartido, setEstadisticasPorPartido] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [reintento, setReintento] = useState(0);
   const [modalAbierto, setModalAbierto] = useState(false);
+
   useEffect(() => {
-    const jugadorId = jugadorSeleccionado?.id;
+    // Al cambiar de jugador (o reintentar) no se muestran datos del anterior.
+    setResumen(null);
+    setEstadisticasPorPartido([]);
+    setError(false);
     if (!jugadorId) {
-      setResumen(null);
-      setEstadisticasPorPartido([]);
+      setLoading(false);
       return;
     }
 
-    let isCancelled = false;
-
-    const fetchEstadisticas = async () => {
-      try {
-        setLoading(true);
-        const datos = await getResumenEstadisticasJugador(jugadorId);
-        if (isCancelled) return;
+    let cancelled = false;
+    setLoading(true);
+    getResumenEstadisticasJugador(jugadorId)
+      .then((datos: ResumenJugador) => {
+        if (cancelled) return;
         setResumen(datos);
-        setEstadisticasPorPartido(datos.estadisticasPorPartido || []);
-      } catch (err) {
+        setEstadisticasPorPartido(datos?.estadisticasPorPartido ?? []);
+      })
+      .catch((err) => {
         console.error(err);
-        if (!isCancelled) {
-          addToast({ type: 'error', title: 'Error', message: 'No pudimos cargar las estadísticas del jugador.' });
-        }
-      } finally {
-        if (!isCancelled) setLoading(false);
-      }
-    };
-
-    void fetchEstadisticas();
+        if (!cancelled) setError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
-      isCancelled = true;
+      cancelled = true;
     };
-  }, [jugadorSeleccionado?.id, addToast]);
+  }, [jugadorId, reintento]);
 
+  // Solo campos que el backend realmente devuelve (partidosJugados y totales).
   const cards = useMemo(() => {
     if (!resumen) return [];
     return [
       {
-        titulo: 'Efectividad',
-        valor: `${formatNumber(resumen.efectividadEquipo)}%`,
-        descripcion: 'Victorias sobre el total de partidos disputados.',
+        titulo: 'Partidos jugados',
+        valor: formatNumber(resumen.partidosJugados ?? 0),
+        descripcion: 'Partidos con estadísticas registradas.',
         icono: <ShieldCheckIcon className="h-6 w-6" />,
         tono: 'emerald' as const,
       },
       {
-        titulo: 'Puntos por partido',
-        valor: formatNumber(resumen.puntosPorPartido),
-        descripcion: 'Promedio ofensivo en la temporada.',
+        titulo: 'Hits',
+        valor: formatNumber(resumen.totales?.hits ?? 0),
+        descripcion: 'Total acumulado.',
         icono: <ChartBarIcon className="h-6 w-6" />,
         tono: 'brand' as const,
       },
       {
-        titulo: 'Posición actual',
-        valor: resumen.posicionActual ? `#${resumen.posicionActual}` : '—',
-        descripcion: 'Ranking en la competencia activa.',
+        titulo: 'Catches',
+        valor: formatNumber(resumen.totales?.catches ?? 0),
+        descripcion: 'Total acumulado.',
         icono: <ArrowTrendingUpIcon className="h-6 w-6" />,
         tono: 'amber' as const,
       },
     ];
   }, [resumen]);
-
-  // Removed unused derived values to satisfy lint
 
   if (!jugadorSeleccionado) {
     return (
@@ -108,9 +110,22 @@ const EstadisticasPage = () => {
         </div>
       </header>
 
-      {loading ? <p className="text-sm text-slate-500">Cargando estadísticas…</p> : null}
+      {loading ? (
+        <p role="status" className="text-sm text-slate-500">Cargando estadísticas…</p>
+      ) : null}
 
-      {cards.length > 0 ? (
+      {error ? (
+        <section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-6 text-sm text-rose-800">
+          <p>No pudimos cargar las estadísticas de este jugador.</p>
+          <button
+            type="button"
+            onClick={() => setReintento((n) => n + 1)}
+            className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+          >
+            Reintentar
+          </button>
+        </section>
+      ) : cards.length > 0 ? (
         <section className="grid gap-4 md:grid-cols-3">
           {cards.map((card) => (
             <EstadisticaCard key={card.titulo} {...card} />
@@ -121,7 +136,9 @@ const EstadisticasPage = () => {
           Todavía no hay métricas generales para este jugador.
         </section>
       ) : null}
-      {jugadorSeleccionado?.id ? <SeccionMisNumeros jugadorId={jugadorSeleccionado.id} /> : null}
+
+      {jugadorId ? <SeccionMisNumeros jugadorId={jugadorId} /> : null}
+
       <section className="grid gap-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <header className="mb-4">
@@ -148,7 +165,7 @@ const EstadisticasPage = () => {
 
       <ModalSolicitudEstadisticas
         isOpen={modalAbierto}
-        jugadorId={jugadorSeleccionado?.id || ''}
+        jugadorId={jugadorId || ''}
         jugadorNombre={jugadorSeleccionado?.nombre}
         onClose={() => setModalAbierto(false)}
       />

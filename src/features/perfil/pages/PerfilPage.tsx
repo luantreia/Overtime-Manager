@@ -23,22 +23,21 @@ const PerfilPage = () => {
   const [isSolicitudOpen, setIsSolicitudOpen] = useState(false);
   const [prefillTipo, setPrefillTipo] = useState<SolicitudEdicionTipo | undefined>(undefined);
   const [prefillDatos, setPrefillDatos] = useState<Record<string, any>>({});
-  const [jugadoresCount, setJugadoresCount] = useState<number | null>(null);
-  const [equiposCount, setEquiposCount] = useState<number | null>(null);
+  // null = cargando, 'error' = no se pudo cargar (no es un 0 real), número = cantidad.
+  type Contador = number | 'error' | null;
+  const [jugadoresCount, setJugadoresCount] = useState<Contador>(null);
+  const [equiposCount, setEquiposCount] = useState<Contador>(null);
 
   const refreshCounts = async () => {
-    try {
-      const [jugadores, equipos] = await Promise.all([
-        authFetch<any[]>('/jugadores/admin'),
-        authFetch<any[]>('/equipos/admin'),
-      ]);
-      setJugadoresCount(Array.isArray(jugadores) ? jugadores.length : 0);
-      setEquiposCount(Array.isArray(equipos) ? equipos.length : 0);
-    } catch (_) {
-      setJugadoresCount(0);
-      setEquiposCount(0);
-    }
+    const [jugadores, equipos] = await Promise.allSettled([
+      authFetch<any[]>('/jugadores/admin'),
+      authFetch<any[]>('/equipos/admin'),
+    ]);
+    setJugadoresCount(jugadores.status === 'fulfilled' ? (Array.isArray(jugadores.value) ? jugadores.value.length : 0) : 'error');
+    setEquiposCount(equipos.status === 'fulfilled' ? (Array.isArray(equipos.value) ? equipos.value.length : 0) : 'error');
   };
+
+  const mostrarContador = (c: Contador) => (c === 'error' ? 'No disponible' : c ?? '—');
 
   useEffect(() => {
     if (user) {
@@ -206,7 +205,7 @@ const PerfilPage = () => {
               <h2 className="text-lg font-semibold text-slate-900">Mis Jugadores</h2>
               <p className="mt-1 text-sm text-slate-500">Jugadores que administrás o creaste.</p>
             </div>
-            <div className="text-right text-2xl font-bold text-slate-900">{jugadoresCount ?? '—'}</div>
+            <div className="text-right text-2xl font-bold text-slate-900">{mostrarContador(jugadoresCount)}</div>
           </div>
           <div className="mt-4">
             <button
@@ -225,7 +224,7 @@ const PerfilPage = () => {
               <h2 className="text-lg font-semibold text-slate-900">Mis Equipos</h2>
               <p className="mt-1 text-sm text-slate-500">Equipos que administrás o creaste.</p>
             </div>
-            <div className="text-right text-2xl font-bold text-slate-900">{equiposCount ?? '—'}</div>
+            <div className="text-right text-2xl font-bold text-slate-900">{mostrarContador(equiposCount)}</div>
           </div>
           <div className="mt-4">
             <button

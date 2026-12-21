@@ -1,20 +1,19 @@
 import React from 'react';
-import type { EstadisticaJugador } from '../../../types';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 
 interface Props {
-  estadisticas?: EstadisticaJugador[];
+  /** Throws por partido, tal como los devuelve /estadisticas/jugador/:id/resumen. */
+  estadisticas?: Array<{ throws: number }>;
 }
 
 const PlayerStats: React.FC<Props> = ({ estadisticas = [] }) => {
-  // Simple placeholder chart using recharts; data shape must be adapted by backend
-  const chartData = estadisticas.map((s, idx) => ({ name: `P${idx + 1}`, puntos: Math.round(s.puntosPromedio) }));
+  const chartData = estadisticas.map((s, idx) => ({ name: `P${idx + 1}`, throws: s.throws }));
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <header className="mb-4">
         <h3 className="text-lg font-semibold">Estadísticas</h3>
-        <p className="text-sm text-slate-500">Evolución y resumen de estadísticas del jugador.</p>
+        <p className="text-sm text-slate-500">Throws por partido.</p>
       </header>
 
       {chartData.length === 0 ? (
@@ -26,7 +25,7 @@ const PlayerStats: React.FC<Props> = ({ estadisticas = [] }) => {
               <XAxis dataKey="name" />
               <YAxis />
               <Tooltip />
-              <Line type="monotone" dataKey="puntos" stroke="#2563eb" strokeWidth={2} />
+              <Line type="monotone" dataKey="throws" stroke="#2563eb" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </div>
