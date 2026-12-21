@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { getEquiposDelJugador } from '../../jugadores/services/jugadorEquipoService';
-import { getPartidos } from '../../partidos/services/partidoService';
+import { getPartidos, type PartidoMapeado } from '../../partidos/services/partidoService';
 import { getResumenEstadisticasJugador } from '../../estadisticas/services/estadisticasService';
 import { formatNumber } from '../../../shared/utils/formatNumber';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
@@ -58,7 +58,7 @@ const DashboardPage = () => {
       let fallidos = 0;
       const partidosPorEquipo = await Promise.all(
         equipos.map((eq) =>
-          getPartidos({ equipoId: eq.id }).catch((): Partido[] => {
+          getPartidos({ equipoId: eq.id }).catch((): PartidoMapeado[] => {
             fallidos += 1;
             return [];
           }),
@@ -72,13 +72,15 @@ const DashboardPage = () => {
       const futuros = partidosPorEquipo
         .flat()
         .filter((p) => {
-          const fecha = p.fecha ? new Date(p.fecha) : null;
+          // fechaISO es el instante real; `fecha` ya viene en hora local (YYYY-MM-DD) y no sirve
+          // para parsear con new Date() sin correr el día.
+          const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
           if (!fecha || Number.isNaN(fecha.getTime())) return false;
           const fechaSinHora = new Date(fecha);
           fechaSinHora.setHours(0, 0, 0, 0);
           return fechaSinHora.getTime() >= hoy.getTime() && p.estado !== 'cancelado' && p.estado !== 'suspendido';
         })
-        .sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
+        .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime());
 
       setProximoPartido(futuros[0] || null);
     } catch (err) {

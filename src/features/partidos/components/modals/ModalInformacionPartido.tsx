@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
 import ModalBase from '../../../../shared/components/ModalBase/ModalBase';
-import { getPartidoDetallado, type PartidoDetallado } from '../../services/partidoService';
+import {
+  extractEquipoNombre,
+  getPartidoDetallado,
+  obtenerSetsDePartido,
+  type PartidoDetallado,
+  type SetPartido,
+} from '../../services/partidoService';
 import { InvalidObjectIdError } from '../../../../shared/utils/validateObjectId';
 import { SolicitudButton } from '../../../../shared/components/SolicitudButton/SolicitudButton';
 import { extraerYoutubeId } from '../../../../shared/utils/youtube';
 import { formatDateTime } from '../../../../shared/utils/formatDate';
+import { SeccionEstadisticasSetASet } from '../sections/SeccionEstadisticasSetASet';
 
 interface ModalInformacionPartidoProps {
   partidoId: string | null;
@@ -63,6 +70,43 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose }: ModalInformacio
       activo = false;
     };
   }, [isOpen, partidoId, reintento]);
+
+  // Sets del partido (solo lectura), con su propio estado de carga y error.
+  const [sets, setSets] = useState<SetPartido[]>([]);
+  const [setsLoading, setSetsLoading] = useState(false);
+  const [setsError, setSetsError] = useState<string | null>(null);
+  const [reintentoSets, setReintentoSets] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen || !partidoId) {
+      setSets([]);
+      setSetsError(null);
+      return;
+    }
+
+    let activo = true;
+    const cargarSets = async () => {
+      try {
+        setSetsLoading(true);
+        setSetsError(null);
+        const data = await obtenerSetsDePartido(partidoId);
+        if (!activo) return;
+        setSets(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (!activo) return;
+        console.error('Error al cargar sets del partido:', err);
+        setSets([]);
+        setSetsError('No pudimos cargar los sets del partido.');
+      } finally {
+        if (activo) setSetsLoading(false);
+      }
+    };
+
+    void cargarSets();
+    return () => {
+      activo = false;
+    };
+  }, [isOpen, partidoId, reintentoSets]);
 
   const competencia = partido?.competencia;
   const nombreCompetencia =
@@ -155,6 +199,33 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose }: ModalInformacio
             </a>
           </p>
         )}
+        <section className="space-y-3 border-t border-slate-200 pt-4" aria-labelledby="titulo-sets-partido">
+          <h3 id="titulo-sets-partido" className="text-base font-semibold text-slate-900">Sets</h3>
+          {setsLoading ? (
+            <div className="space-y-2" aria-busy="true">
+              {Array.from({ length: 2 }).map((_, index) => (
+                <div key={index} className="h-12 animate-pulse rounded-lg bg-slate-200" />
+              ))}
+            </div>
+          ) : setsError ? (
+            <div className="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+              <p>{setsError}</p>
+              <button
+                type="button"
+                onClick={() => setReintentoSets((n) => n + 1)}
+                className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <SeccionEstadisticasSetASet
+              sets={sets}
+              nombreLocal={extractEquipoNombre(partido.equipoLocal, 'Local')}
+              nombreVisitante={extractEquipoNombre(partido.equipoVisitante, 'Visitante')}
+            />
+          )}
+        </section>
       </div>
     );
   } else {

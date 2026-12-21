@@ -232,28 +232,3 @@ export const obtenerSetsDePartido = (partidoId: string) =>
   (isValidObjectId(partidoId)
     ? authFetch<SetPartido[]>(`/set-partido?partido=${partidoId}`)
     : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-// Usado por EstadisticasGeneralesPartido (features/estadisticas). Cambia el modo de visualización
-// que el backend exige en PUT /partidos/:id.
-export const actualizarModoVisualizacionPartido = (
-  partidoId: string,
-  modo: 'manual' | 'automatico',
-) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<PartidoDetallado>(`/partidos/${partidoId}`, {
-        method: 'PUT',
-        body: { modoVisualizacion: modo },
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-// Usado por EstadisticasGeneralesPartido (features/estadisticas).
-export const actualizarModoEstadisticasPartido = (
-  partidoId: string,
-  modo: 'manual' | 'automatico',
-) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<PartidoDetallado>(`/partidos/${partidoId}`, {
-        method: 'PUT',
-        body: { modoEstadisticas: modo },
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));

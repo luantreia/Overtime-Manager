@@ -93,7 +93,7 @@ export const SeccionEstadisticasSetASet: FC<SeccionEstadisticasSetASetProps> = (
           })}
         </div>
       ) : (
-        <p className="text-slate-600">Todavía no hay sets registrados para este partido.</p>
+        <p className="text-slate-600">Todavía no hay sets cargados.</p>
       )}
     </div>
   );
