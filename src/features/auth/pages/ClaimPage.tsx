@@ -12,15 +12,11 @@ const inputClass =
   'w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-white placeholder-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40';
 
 /**
- * Mismas reglas que valida el backend en `validators/userValidator.js`. Validar acá también no
- * es duplicación por gusto: es la diferencia entre corregir mientras se escribe y enterarse
- * después de mandar el formulario.
+ * Misma regla que exige el backend en el canje (`routes/Jugadores/jugadores.js`): mínimo 8
+ * caracteres. Validar acá evita el viaje al servidor para un error evidente.
  */
 const validarPassword = (password: string): string | null => {
   if (password.length < 8) return 'La contraseña debe tener al menos 8 caracteres';
-  if (!/[A-Z]/.test(password)) return 'La contraseña debe incluir una mayúscula';
-  if (!/[a-z]/.test(password)) return 'La contraseña debe incluir una minúscula';
-  if (!/\d/.test(password)) return 'La contraseña debe incluir un número';
   return null;
 };
 
@@ -50,6 +46,7 @@ const ClaimPage = () => {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailYaRegistrado, setEmailYaRegistrado] = useState(false);
+  const [perfilYaReclamado, setPerfilYaReclamado] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -61,6 +58,16 @@ const ClaimPage = () => {
     previsualizarInvitacion(token)
       .then(({ jugador: preview }) => {
         if (cancelado) return;
+        // El jugador pudo haberse borrado después de crear la invitación: el backend manda null.
+        if (!preview?.nombre) {
+          setErrorPreview('Este perfil ya no está disponible. Pedile a tu DT una invitación nueva.');
+          return;
+        }
+        if (preview.perfilReclamado) {
+          setErrorPreview('Este perfil ya tiene una cuenta asociada.');
+          setPerfilYaReclamado(true);
+          return;
+        }
         setJugador(preview);
         // El nombre del jugador como valor inicial: casi siempre es el mismo, y escribirlo de
         // nuevo es fricción gratis en el primer contacto con la app.
@@ -84,6 +91,7 @@ const ClaimPage = () => {
     if (!token) return;
     setError(null);
     setEmailYaRegistrado(false);
+    setPerfilYaReclamado(false);
 
     if (datos.password !== datos.confirmPassword) {
       setError('Las contraseñas no coinciden');
@@ -115,6 +123,7 @@ const ClaimPage = () => {
       const mensaje = (err as { message?: string })?.message || 'No pudimos reclamar el perfil.';
       // El backend responde "El email ya está registrado": sin más, era un callejón sin salida.
       setEmailYaRegistrado(/ya est[aá] registrado/i.test(mensaje));
+      setPerfilYaReclamado(/ya fue reclamado/i.test(mensaje));
       setError(mensaje);
       addToast({ type: 'error', title: 'No se pudo reclamar', message: mensaje });
     } finally {
@@ -130,7 +139,7 @@ const ClaimPage = () => {
             OT
           </div>
 
-          {cargandoPreview && <p className="mt-4 text-sm text-slate-200/80">Cargando invitación…</p>}
+          {cargandoPreview && <p role="status" className="mt-4 text-sm text-slate-200/80">Cargando invitación…</p>}
 
           {!cargandoPreview && errorPreview && (
             <>
@@ -215,7 +224,7 @@ const ClaimPage = () => {
                 value={datos.password}
                 onChange={cambiar}
                 required
-                placeholder="8 caracteres, con mayúscula, minúscula y número"
+                placeholder="Al menos 8 caracteres"
               />
             </div>
 
@@ -238,7 +247,7 @@ const ClaimPage = () => {
 
             {error && (
               emailYaRegistrado ? (
-                <div className="rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-50">
+                <div role="alert" className="rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-50">
                   <p className="font-semibold">Ese email ya tiene una cuenta en Overtime.</p>
                   <p className="mt-1">
                     Si ya reclamaste este perfil antes,{' '}
@@ -246,8 +255,16 @@ const ClaimPage = () => {
                     usá otro email o avisale a tu DT.
                   </p>
                 </div>
+              ) : perfilYaReclamado ? (
+                <div role="alert" className="rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-50">
+                  <p className="font-semibold">Este perfil ya fue reclamado.</p>
+                  <p className="mt-1">
+                    Si es tuyo, <Link to="/login" className="font-semibold underline">ingresá con tu cuenta</Link>.
+                    Si no, avisale a tu DT.
+                  </p>
+                </div>
               ) : (
-                <p className="rounded-lg bg-rose-500/20 px-3 py-2 text-sm text-rose-100">{error}</p>
+                <p role="alert" className="rounded-lg bg-rose-500/20 px-3 py-2 text-sm text-rose-100">{error}</p>
               )
             )}
 

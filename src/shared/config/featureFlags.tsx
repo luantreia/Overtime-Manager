@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext } from 'react';
 
 export type FeatureFlags = {
   enableGpt5: boolean;
@@ -12,38 +12,14 @@ const defaultFlags: FeatureFlags = {
 
 const FeatureFlagsContext = createContext<{ flags: FeatureFlags; loading: boolean }>({ flags: defaultFlags, loading: false });
 
-export const FeatureFlagsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [flags, setFlags] = useState<FeatureFlags>(defaultFlags);
-  const [loading, setLoading] = useState<boolean>(true);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      try {
-        const res = await fetch('/api/config');
-        if (!res.ok) throw new Error('config');
-        const data = await res.json();
-        const remote: FeatureFlags = {
-          enableGpt5: !!data?.features?.enableGpt5,
-          model: data?.model || flags.model,
-        };
-        if (mounted) setFlags((prev) => ({ ...prev, ...remote }));
-      } catch {
-        // ignore; use defaults
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    void load();
-    return () => { mounted = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <FeatureFlagsContext.Provider value={{ flags, loading }}>
-      {children}
-    </FeatureFlagsContext.Provider>
-  );
-};
+/**
+ * Hoy los flags salen solo de variables de entorno. Antes se pedían a `/api/config`, un endpoint
+ * que el backend no tiene: cada carga disparaba un 404 que se tragaba en silencio.
+ */
+export const FeatureFlagsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <FeatureFlagsContext.Provider value={{ flags: defaultFlags, loading: false }}>
+    {children}
+  </FeatureFlagsContext.Provider>
+);
 
 export const useFeatureFlags = () => useContext(FeatureFlagsContext);

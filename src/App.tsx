@@ -29,7 +29,7 @@ const RUTAS_SIN_CHROME = ['/login', '/claim'];
 
 const App = () => {
   const { pathname } = useLocation();
-  const pantallaCompleta = RUTAS_SIN_CHROME.some((ruta) => pathname.startsWith(ruta));
+  const pantallaCompleta = RUTAS_SIN_CHROME.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`));
 
   const rutas = (
         <Routes>

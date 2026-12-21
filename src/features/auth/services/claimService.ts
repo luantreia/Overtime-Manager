@@ -5,10 +5,12 @@ export type InvitacionPreview = {
   nombre: string;
   alias?: string;
   foto?: string;
+  perfilReclamado?: boolean;
 };
 
 export type ResultadoClaim = {
   accessToken: string;
+  // El canje no devuelve refresh token: la sesión dura lo que dura el access token. Login sí lo trae.
   refreshToken?: string;
   user: Usuario;
 };

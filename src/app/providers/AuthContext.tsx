@@ -29,6 +29,8 @@ type AuthContextValue = {
   establecerSesion: (datos: { user: Usuario; accessToken: string; refreshToken?: string }) => void;
   logout: () => void;
   refreshProfile: () => Promise<void>;
+  /** Motivo por el que se cerró la sesión sin que el usuario la cierre (p. ej. token vencido). */
+  sessionMessage: string | null;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -59,12 +61,27 @@ type AuthProviderProps = {
   children: ReactNode;
 };
 
+const statusDe = (err: unknown): number | undefined =>
+  (err as { status?: number } | null)?.status;
+
+/** Solo 401/403 significan que el token ya no sirve. Red caída o 5xx no prueban nada de la sesión. */
+const esSesionInvalida = (err: unknown) => [401, 403].includes(statusDe(err) ?? 0);
+
+const mensajeDeLogin = (err: unknown): string => {
+  const status = statusDe(err);
+  if (status === 429) return 'Demasiados intentos. Esperá unos minutos antes de volver a probar.';
+  if (status === 401) return 'Credenciales inválidas';
+  if (status === undefined || status >= 500) return 'El servicio no está disponible. Probá de nuevo en unos minutos.';
+  return (err as Error)?.message || 'No pudimos iniciar sesión.';
+};
+
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [, setRefreshToken] = useState<string | null>(() => getStoredRefreshToken());
+  const [sessionMessage, setSessionMessage] = useState<string | null>(null);
 
   const handleProfileLoad = useCallback(async () => {
     try {
@@ -74,11 +91,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setError(null);
     } catch (err) {
       console.error(err);
-      setUser(null);
-      setStoredToken(null);
-      setStoredRefreshToken(null);
-      setToken(null);
-      setRefreshToken(null);
+      if (esSesionInvalida(err)) {
+        setUser(null);
+        setStoredToken(null);
+        setStoredRefreshToken(null);
+        setToken(null);
+        setRefreshToken(null);
+        setSessionMessage('Tu sesión venció. Volvé a iniciar sesión.');
+      } else {
+        // Red caída, servidor dormido o 5xx: la sesión sigue en el storage. ProtectedRoute
+        // muestra el error con un botón para reintentar (refreshProfile).
+        setError('No pudimos cargar tu perfil. Revisá tu conexión e intentá de nuevo.');
+      }
     } finally {
       setLoading(false);
     }
@@ -102,15 +126,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setRefreshToken(rt ?? null);
       setUser(user);
       setError(null);
+      setSessionMessage(null);
     } catch (err) {
       console.error(err);
-      setError('Credenciales inválidas o servicio no disponible');
+      const mensaje = mensajeDeLogin(err);
+      setError(mensaje);
       setUser(null);
       setStoredToken(null);
       setStoredRefreshToken(null);
       setToken(null);
       setRefreshToken(null);
-      throw err;
+      throw new Error(mensaje);
     } finally {
       setLoading(false);
     }
@@ -162,8 +188,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       establecerSesion,
       logout,
       refreshProfile,
+      sessionMessage,
     }),
-    [user, loading, error, token, login, establecerSesion, logout, refreshProfile]
+    [user, loading, error, token, login, establecerSesion, logout, refreshProfile, sessionMessage]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

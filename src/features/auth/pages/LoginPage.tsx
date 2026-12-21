@@ -5,7 +5,7 @@ import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
 /** El formulario y el marco vienen de overtime-kit; acá sólo queda qué hace esta app al entrar. */
 const LoginPage = () => {
-  const { login } = useAuth();
+  const { login, sessionMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { addToast } = useToast();
@@ -26,6 +26,11 @@ const LoginPage = () => {
         </p>
       }
     >
+      {sessionMessage && (
+        <p role="status" className="mb-4 rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-50">
+          {sessionMessage}
+        </p>
+      )}
       <LoginForm
         onSubmit={ingresar}
         onSuccess={() => {
