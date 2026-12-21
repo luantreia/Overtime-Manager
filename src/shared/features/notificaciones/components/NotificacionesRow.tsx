@@ -1,6 +1,7 @@
 // Piezas de una solicitud para NotificacionesTable (DataTable): estado, acciones y detalle.
 
 import React from 'react';
+import { Overlay } from 'overtime-kit';
 import type { NotificacionesRowProps } from '../types/notificacionesTypes';
 import { AprobarButton } from './AprobarButton';
 import { motivoId, usePuedeResolver } from './usePuedeResolver';
@@ -114,7 +115,25 @@ type AccionesProps = Pick<NotificacionesRowProps, 'solicitud' | 'rechazoEdit' | 
  * (una sola consulta a /aprobadores). Si no puede resolver, Rechazar se ve deshabilitado con el
  * motivo enlazado. "Cancelar solicitud" es la acción del creador sobre una pendiente.
  */
+const MOVIL_QUERY = '(max-width: 639px)'; // Debajo de `sm` de Tailwind.
+
+/** true en pantallas chicas. Se actualiza si cambia el tamaño (rotar el teléfono, por ejemplo). */
+function useEsMovil() {
+  const [movil, setMovil] = React.useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(MOVIL_QUERY).matches,
+  );
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(MOVIL_QUERY);
+    const alCambiar = () => setMovil(mq.matches);
+    mq.addEventListener('change', alCambiar);
+    return () => mq.removeEventListener('change', alCambiar);
+  }, []);
+  return movil;
+}
+
 export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoEdit, setRechazoEdit, accionando, onAprobar, onRechazar, onEditar, canApprove, onCancelar }) => {
+  const esMovil = useEsMovil();
   const isRechazando = rechazoEdit?.id === solicitud._id;
   const isAccionando = accionando === solicitud._id;
   const permiso = usePuedeResolver(solicitud);
@@ -156,11 +175,8 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
       {/* Rechazar - oculto sólo si canApprove es false */}
       {canApprove !== false && (
         <>
-          {isRechazando ? (
-            // Modo confirmación de rechazo.
-            // TODO(overtime-kit v0.15.0+): en móvil, pasar esto a una hoja inferior con
-            // <Overlay presentacion="sheet"> (motivo con input de 16px y los dos botones de 44px).
-            // Hasta que se instale v0.15.0 se queda en línea, con los tamaños táctiles ya aplicados.
+          {/* En móvil el motivo va en una hoja (ver Overlay abajo); desde sm, en línea. */}
+          {isRechazando && !esMovil ? (
             <div className="flex items-center gap-1">
               <input
                 type="text"
@@ -184,7 +200,7 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
                 Cancelar
               </button>
             </div>
-          ) : (
+          ) : isRechazando ? null : (
             // Botón de rechazo inicial
             <button
               disabled={isAccionando || solicitud.estado !== 'pendiente' || !puedeResolver}
@@ -197,6 +213,47 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
           )}
         </>
       )}
+
+      {/* Rechazo en móvil: hoja inferior con el motivo. Foco al input al abrir; 16px; botones de 44px. */}
+      <Overlay
+        isOpen={isRechazando && esMovil}
+        onClose={() => setRechazoEdit(null)}
+        presentacion="sheet"
+        size="sm"
+        title="Motivo del rechazo"
+        footer={
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setRechazoEdit(null)}
+              className="min-h-11 flex-1 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={isAccionando || !puedeResolver || !rechazoEdit?.motivo?.trim()}
+              onClick={onRechazar}
+              className="min-h-11 flex-1 rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300"
+            >
+              Confirmar rechazo
+            </button>
+          </div>
+        }
+      >
+        <label htmlFor={`motivo-rechazo-${solicitud._id}`} className="mb-2 block text-sm font-medium text-slate-700">
+          Motivo
+        </label>
+        <input
+          id={`motivo-rechazo-${solicitud._id}`}
+          type="text"
+          autoFocus
+          value={rechazoEdit?.motivo || ''}
+          onChange={(e) => setRechazoEdit({ id: solicitud._id, motivo: e.target.value })}
+          placeholder="Por qué se rechaza"
+          className="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+        />
+      </Overlay>
 
       {/* Cancelar: el creador retira su propia solicitud pendiente (el backend lo permite sólo a él). */}
       {puedeCancelar && (
