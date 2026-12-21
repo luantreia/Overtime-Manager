@@ -68,7 +68,7 @@ export const EquipoProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let cancelado = false;
     setEstado({ jugadorId, equipos: [], equipoId: null, loading: true, error: false });
 
-    getEquiposDelJugador(jugadorId)
+    getEquiposDelJugador(jugadorId, { soloVigentes: true })
       .then((lista) => {
         if (cancelado) return;
         const guardado = leerElecciones()[jugadorId];

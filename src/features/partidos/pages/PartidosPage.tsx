@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
+import { Select } from '../../../shared/components/ui';
 import { useJugador } from '../../../app/providers/JugadorContext';
-import { getEquiposDelJugador } from '../../jugadores/services/jugadorEquipoService';
+import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../services/partidoService';
 import ModalInformacionPartido from '../components/modals/ModalInformacionPartido';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -20,9 +21,20 @@ const inicioDelDia = (fecha: Date): Date => {
   return copia;
 };
 
+const TODOS_LOS_EQUIPOS = '__todos__';
+
 const PartidosPage = () => {
   const { jugadorSeleccionado } = useJugador();
+  const {
+    equipos,
+    equipoSeleccionado,
+    seleccionarEquipo,
+    loading: cargandoEquipos,
+    error: errorEquipos,
+    recargarEquipos,
+  } = useEquipo();
   const { addToast } = useToast();
+  const [verTodos, setVerTodos] = useState(false);
   const [proximos, setProximos] = useState<PartidoMapeado[]>([]);
   const [recientes, setRecientes] = useState<PartidoMapeado[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,19 +42,26 @@ const PartidosPage = () => {
   const [infoModalAbierto, setInfoModalAbierto] = useState(false);
   const [partidoInfoId, setPartidoInfoId] = useState<string | null>(null);
 
+  // "Todos mis equipos" sólo existe con 2 o más equipos.
+  const jugadorId = jugadorSeleccionado?.id;
+  const modoTodos = equipos.length >= 2 && verTodos;
+  const idsConsulta = modoTodos
+    ? equipos.map((e) => e.id)
+    : equipoSeleccionado
+      ? [equipoSeleccionado.id]
+      : [];
+  // Clave estable para el effect (evita refetch por cambios de referencia del array).
+  const claveConsulta = idsConsulta.join(',');
+
   const refreshPartidos = useCallback(async () => {
-    const jugadorId = jugadorSeleccionado?.id;
-    if (!jugadorId) return;
+    const ids = claveConsulta ? claveConsulta.split(',') : [];
     try {
       setLoading(true);
       setErrorCarga(null);
-      const equiposDelJugador = await getEquiposDelJugador(jugadorId);
 
-      // Partidos de cada equipo del jugador, unidos sin duplicados.
-      const listas = await Promise.all(
-        equiposDelJugador.map((eq) => getPartidos({ equipoId: eq.id })),
-      );
+      const listas = await Promise.all(ids.map((equipoId) => getPartidos({ equipoId })));
 
+      // Un partido puede aparecer en dos equipos del jugador: se muestra una sola vez.
       const partidosMap = new Map<string, PartidoMapeado>();
       listas.flat().forEach((p) => {
         if (!partidosMap.has(p.id)) partidosMap.set(p.id, p);
@@ -81,19 +100,23 @@ const PartidosPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [jugadorSeleccionado?.id, addToast]);
+  }, [claveConsulta, addToast]);
 
   useEffect(() => {
-    const jugadorId = jugadorSeleccionado?.id;
     if (!jugadorId) {
       setProximos([]);
       setRecientes([]);
       setErrorCarga(null);
       return;
     }
-
+    // Mientras cambian los equipos del jugador no mostramos partidos de la consulta anterior.
+    if (cargandoEquipos) {
+      setProximos([]);
+      setRecientes([]);
+      return;
+    }
     void refreshPartidos();
-  }, [jugadorSeleccionado?.id, refreshPartidos]);
+  }, [jugadorId, cargandoEquipos, refreshPartidos]);
 
   const handleAbrirInformacion = (partidoId: string) => {
     setPartidoInfoId(partidoId);
@@ -103,6 +126,15 @@ const PartidosPage = () => {
   const handleCerrarInformacion = () => {
     setInfoModalAbierto(false);
     setPartidoInfoId(null);
+  };
+
+  const handleCambiarEquipo = (valor: string) => {
+    if (valor === TODOS_LOS_EQUIPOS) {
+      setVerTodos(true);
+      return;
+    }
+    setVerTodos(false);
+    seleccionarEquipo(valor);
   };
 
   if (!jugadorSeleccionado) {
@@ -145,11 +177,97 @@ const PartidosPage = () => {
     </div>
   );
 
+  const sinEquipos = !cargandoEquipos && !errorEquipos && equipos.length === 0;
+
+  const selectorEquipo = equipos.length >= 2 ? (
+    <Select
+      id="partidos-equipo"
+      label="Equipo"
+      value={modoTodos ? TODOS_LOS_EQUIPOS : equipoSeleccionado?.id ?? ''}
+      onChange={(e) => handleCambiarEquipo(e.target.value)}
+      options={[
+        { value: TODOS_LOS_EQUIPOS, label: 'Todos mis equipos' },
+        ...equipos.map((e) => ({ value: e.id, label: e.nombre })),
+      ]}
+    />
+  ) : null;
+
+  const contenidoListas = errorEquipos ? (
+    <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-sm text-rose-700" role="alert">
+      <p>No pudimos cargar los equipos del jugador.</p>
+      <button
+        type="button"
+        onClick={recargarEquipos}
+        className="mt-3 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+      >
+        Reintentar
+      </button>
+    </div>
+  ) : sinEquipos ? (
+    estadoVacio('Este jugador todavía no está en ningún equipo. Pedile a tu DT que te agregue al plantel.')
+  ) : (
+    <section className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-4">
+        <header className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-900">Próximos partidos</h2>
+          <span className="text-xs uppercase tracking-wide text-muted">En agenda</span>
+        </header>
+        {loading || cargandoEquipos ? (
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+            ))}
+          </div>
+        ) : errorCarga ? (
+          estadoError
+        ) : proximos.length ? (
+          <div className="space-y-4">
+            {proximos.map((partido) => (
+              <PartidoCard key={partido.id} partido={partido} actions={botonDatos(partido.id, partido.rival)} />
+            ))}
+          </div>
+        ) : (
+          estadoVacio('No hay partidos pendientes.')
+        )}
+      </div>
+
+      <div className="space-y-4">
+        <header className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-900">Resultados recientes</h2>
+          <span className="text-xs uppercase tracking-wide text-muted">Hasta 10 más recientes</span>
+        </header>
+        {loading || cargandoEquipos ? (
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+            ))}
+          </div>
+        ) : errorCarga ? (
+          estadoError
+        ) : recientes.length ? (
+          <div className="space-y-4">
+            {recientes.slice(0, 10).map((partido) => (
+              <PartidoCard
+                key={partido.id}
+                partido={partido}
+                variante="resultado"
+                actions={botonDatos(partido.id, partido.rival)}
+              />
+            ))}
+          </div>
+        ) : (
+          estadoVacio('No hay resultados registrados.')
+        )}
+      </div>
+    </section>
+  );
+
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Partidos</h1>
         <p className="text-sm text-slate-500">Partidos de {jugadorSeleccionado.nombre}</p>
+        {selectorEquipo}
       </header>
 
       <ModalInformacionPartido
@@ -158,64 +276,7 @@ const PartidosPage = () => {
         onClose={handleCerrarInformacion}
       />
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
-          <header className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Próximos partidos</h2>
-            <span className="text-xs uppercase tracking-wide text-muted">En agenda</span>
-          </header>
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 2 }).map((_, index) => (
-                <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
-              ))}
-            </div>
-          ) : errorCarga ? (
-            estadoError
-          ) : proximos.length ? (
-            <div className="space-y-4">
-              {proximos.map((partido) => (
-                <PartidoCard
-                  key={partido.id}
-                  partido={partido}
-                  actions={botonDatos(partido.id, partido.rival)}
-                />
-              ))}
-            </div>
-          ) : (
-            estadoVacio('No hay partidos pendientes.')
-          )}
-        </div>
-
-        <div className="space-y-4">
-          <header className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Resultados recientes</h2>
-            <span className="text-xs uppercase tracking-wide text-muted">Hasta 10 más recientes</span>
-          </header>
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 2 }).map((_, index) => (
-                <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
-              ))}
-            </div>
-          ) : errorCarga ? (
-            estadoError
-          ) : recientes.length ? (
-            <div className="space-y-4">
-              {recientes.slice(0, 10).map((partido) => (
-                <PartidoCard
-                  key={partido.id}
-                  partido={partido}
-                  variante="resultado"
-                  actions={botonDatos(partido.id, partido.rival)}
-                />
-              ))}
-            </div>
-          ) : (
-            estadoVacio('No hay resultados registrados.')
-          )}
-        </div>
-      </section>
+      {contenidoListas}
     </div>
   );
 };

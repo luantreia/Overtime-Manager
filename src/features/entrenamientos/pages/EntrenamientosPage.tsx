@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import EntrenamientoRespuestaCard from '../components/EntrenamientoRespuestaCard';
 import { getMisEntrenamientos, type MiEntrenamiento } from '../services/entrenamientoService';
+import { useEquipo } from '../../../app/providers/EquipoContext';
+import { Select } from '../../../shared/components/ui';
+
+const TODOS_LOS_EQUIPOS = '__todos__';
 
 const EntrenamientosPage = () => {
+  const { equipos, equipoSeleccionado, seleccionarEquipo } = useEquipo();
   const [items, setItems] = useState<MiEntrenamiento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [verTodos, setVerTodos] = useState(false);
 
   useEffect(() => {
     getMisEntrenamientos()
@@ -14,20 +20,50 @@ const EntrenamientosPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
+  // "Todos mis equipos" sólo existe con 2 o más equipos. Filtro en cliente: el DTO trae `equipo`.
+  const modoTodos = equipos.length < 2 ? true : verTodos;
+  const delEquipo = useMemo(
+    () =>
+      modoTodos || !equipoSeleccionado
+        ? items
+        : items.filter((e) => e.equipo?._id === equipoSeleccionado.id),
+    [items, modoTodos, equipoSeleccionado],
+  );
+
   const { proximos, pasados } = useMemo(() => {
     const ahora = Date.now();
-    const prox = items.filter((e) => new Date(e.fecha).getTime() >= ahora);
-    const pas = items.filter((e) => new Date(e.fecha).getTime() < ahora).reverse();
+    const prox = delEquipo.filter((e) => new Date(e.fecha).getTime() >= ahora);
+    const pas = delEquipo.filter((e) => new Date(e.fecha).getTime() < ahora).reverse();
     return { proximos: prox, pasados: pas };
-  }, [items]);
+  }, [delEquipo]);
+
+  const handleCambiarEquipo = (valor: string) => {
+    if (valor === TODOS_LOS_EQUIPOS) {
+      setVerTodos(true);
+      return;
+    }
+    setVerTodos(false);
+    seleccionarEquipo(valor);
+  };
 
   return (
     <div className="space-y-8">
-      <header>
+      <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Entrenamientos</h1>
         <p className="text-sm text-slate-500">Avisale a tu DT si vas, y mirá cómo te marcaron la asistencia.</p>
+        {equipos.length >= 2 ? (
+          <Select
+            id="entrenamientos-equipo"
+            label="Equipo"
+            value={modoTodos ? TODOS_LOS_EQUIPOS : equipoSeleccionado?.id ?? ''}
+            onChange={(e) => handleCambiarEquipo(e.target.value)}
+            options={[
+              { value: TODOS_LOS_EQUIPOS, label: 'Todos mis equipos' },
+              ...equipos.map((eq) => ({ value: eq.id, label: eq.nombre })),
+            ]}
+          />
+        ) : null}
       </header>
-
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 2 }).map((_, i) => (

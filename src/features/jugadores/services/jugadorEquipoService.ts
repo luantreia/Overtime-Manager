@@ -217,12 +217,24 @@ export const actualizarContratoJugador = (contratoId: string, payload: ContratoP
       })
     : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
 
-export const getEquiposDelJugador = async (jugadorId: string): Promise<Equipo[]> => {
+/**
+ * Equipos del jugador (incluye el historial: contratos dados de baja). Con `soloVigentes: true`
+ * sólo las relaciones `estado === 'aceptado'` (el modelo JugadorEquipo guarda 'aceptado' | 'baja').
+ * Usar `soloVigentes` para selectores y listados "del día a día"; el default se mantiene para
+ * consumidores que muestran historial (p. ej. el perfil del jugador).
+ */
+export const getEquiposDelJugador = async (
+  jugadorId: string,
+  opciones: { soloVigentes?: boolean } = {},
+): Promise<Equipo[]> => {
   const relaciones = await authFetch<BackendJugadorEquipo[]>(`/jugador-equipo?jugador=${jugadorId}`);
+  const vigentes = opciones.soloVigentes
+    ? relaciones.filter((r) => r.estado === 'aceptado')
+    : relaciones;
   // Normalizar ids de equipo: el backend a veces devuelve el equipo como string o como objeto { _id }
   const equipoIds = Array.from(
     new Set(
-      relaciones
+      vigentes
         .map((r) => {
           const raw = (r as any).equipo;
           if (!raw) return undefined;
