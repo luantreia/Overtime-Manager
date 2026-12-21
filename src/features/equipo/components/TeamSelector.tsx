@@ -1,6 +1,6 @@
 import { Listbox, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
-import { useEquipo } from '../../../app/providers/EquipoContext';
+import { useEquipo, TODOS_LOS_EQUIPOS } from '../../../app/providers/EquipoContext';
 import { ChevronUpDownIcon, CheckIcon } from '@heroicons/react/24/outline';
 import type { Equipo } from '../../../types';
 
@@ -16,7 +16,17 @@ const optionClassName = (active: boolean) =>
  * - Ninguno: estado vacío con el siguiente paso.
  */
 const TeamSelector = () => {
-  const { equipos, equipoSeleccionado, seleccionarEquipo, loading, error } = useEquipo();
+  const { equipos, equipoSeleccionado, modoTodos, seleccionarEquipo, seleccionarTodos, loading, error } = useEquipo();
+
+  const handleCambiar = (valor: string) => {
+    if (valor === TODOS_LOS_EQUIPOS) {
+      seleccionarTodos();
+      return;
+    }
+    seleccionarEquipo(valor);
+  };
+  const valorActual = modoTodos ? TODOS_LOS_EQUIPOS : equipoSeleccionado?.id ?? '';
+  const nombreActual = modoTodos ? 'Todos mis equipos' : equipoSeleccionado?.nombre ?? 'Seleccionar equipo';
 
   if (loading) {
     return <div className="h-10 w-48 animate-pulse rounded-lg bg-slate-200" aria-label="Cargando equipos" />;
@@ -53,19 +63,34 @@ const TeamSelector = () => {
       <span className="text-sm text-slate-500" id="equipo-activo-label">
         Equipo
       </span>
-      <Listbox value={equipoSeleccionado?.id ?? ''} onChange={seleccionarEquipo}>
+      <Listbox value={valorActual} onChange={handleCambiar}>
         <div className="relative w-56">
           <Listbox.Button
             aria-labelledby="equipo-activo-label"
             className="relative w-full cursor-pointer rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-10 text-left text-sm font-medium text-slate-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
-            <span className="block truncate">{equipoSeleccionado?.nombre ?? 'Seleccionar equipo'}</span>
+            <span className="block truncate">{nombreActual}</span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-muted">
               <ChevronUpDownIcon aria-hidden="true" className="h-5 w-5" />
             </span>
           </Listbox.Button>
           <Transition as={Fragment} leave="transition ease-in duration-100" leaveFrom="opacity-100" leaveTo="opacity-0">
             <Listbox.Options className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg bg-white py-1 text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:text-sm">
+              <Listbox.Option
+                value={TODOS_LOS_EQUIPOS}
+                className={({ active }: { active: boolean }) => optionClassName(active)}
+              >
+                {({ selected }: { selected: boolean }) => (
+                  <>
+                    <span className={`block truncate ${selected ? 'font-semibold' : 'font-normal'}`}>Todos mis equipos</span>
+                    {selected ? (
+                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-brand-600">
+                        <CheckIcon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </Listbox.Option>
               {equipos.map((equipo: Equipo) => (
                 <Listbox.Option
                   key={equipo.id}

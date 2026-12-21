@@ -15,7 +15,7 @@ import { getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos
 
 const DashboardPage = () => {
   const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
-  const { equipoSeleccionado } = useEquipo();
+  const { equipos, equipoSeleccionado } = useEquipo();
   // Próximos partidos por equipo: el selector decide cuál se muestra en la tarjeta.
   const [futurosPorEquipo, setFuturosPorEquipo] = useState<Record<string, PartidoMapeado[]>>({});
   const [resumen, setResumen] = useState<any | null>(null);
@@ -98,16 +98,17 @@ const DashboardPage = () => {
 
   useEffect(() => { void cargar(); }, [cargar]);
 
-  // Con varios equipos la tarjeta muestra el próximo del seleccionado. Mientras el contexto de
-  // equipos todavía no tiene selección, se usa el más próximo de todos (sin nombre de equipo).
-  const proximoDelSeleccionado = equipoSeleccionado
-    ? futurosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
-    : null;
+  // Con un equipo elegido, la tarjeta muestra su próximo partido. En "Todos mis equipos"
+  // (equipoSeleccionado null) muestra el más cercano de cualquiera, con el nombre de su equipo.
+  const proximoGlobal = Object.entries(futurosPorEquipo)
+    .flatMap(([equipoId, lista]) => lista.map((partido) => ({ partido, equipoId })))
+    .sort((a, b) => new Date(a.partido.fechaISO).getTime() - new Date(b.partido.fechaISO).getTime())[0] ?? null;
   const proximoPartido = equipoSeleccionado
-    ? proximoDelSeleccionado
-    : Object.values(futurosPorEquipo)
-        .flat()
-        .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime())[0] ?? null;
+    ? futurosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
+    : proximoGlobal?.partido ?? null;
+  const nombreEquipoProximo = equipoSeleccionado
+    ? equipoSeleccionado.nombre
+    : equipos.find((e) => e.id === proximoGlobal?.equipoId)?.nombre ?? null;
 
   const cards = useMemo(() => {
     if (!resumen) return [];
@@ -189,9 +190,9 @@ const DashboardPage = () => {
           </div>
         ) : proximoPartido ? (
           <div className="space-y-2">
-            {equipoSeleccionado ? (
+            {nombreEquipoProximo ? (
               <p className="text-sm text-slate-600">
-                Equipo: <span className="font-semibold text-slate-800">{equipoSeleccionado.nombre}</span>
+                Equipo: <span className="font-semibold text-slate-800">{nombreEquipoProximo}</span>
               </p>
             ) : null}
             <PartidoCard partido={proximoPartido} variante="proximo" />

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { Select } from '../../../shared/components/ui';
 import { useJugador } from '../../../app/providers/JugadorContext';
-import { useEquipo } from '../../../app/providers/EquipoContext';
+import { useEquipo, TODOS_LOS_EQUIPOS } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../services/partidoService';
 import ModalInformacionPartido from '../components/modals/ModalInformacionPartido';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -21,20 +21,19 @@ const inicioDelDia = (fecha: Date): Date => {
   return copia;
 };
 
-const TODOS_LOS_EQUIPOS = '__todos__';
-
 const PartidosPage = () => {
   const { jugadorSeleccionado } = useJugador();
   const {
     equipos,
     equipoSeleccionado,
+    modoTodos,
     seleccionarEquipo,
+    seleccionarTodos,
     loading: cargandoEquipos,
     error: errorEquipos,
     recargarEquipos,
   } = useEquipo();
   const { addToast } = useToast();
-  const [verTodos, setVerTodos] = useState(false);
   const [proximos, setProximos] = useState<PartidoMapeado[]>([]);
   const [recientes, setRecientes] = useState<PartidoMapeado[]>([]);
   const [loading, setLoading] = useState(false);
@@ -42,9 +41,8 @@ const PartidosPage = () => {
   const [infoModalAbierto, setInfoModalAbierto] = useState(false);
   const [partidoInfoId, setPartidoInfoId] = useState<string | null>(null);
 
-  // "Todos mis equipos" sólo existe con 2 o más equipos.
+  // En modoTodos el contexto no tiene equipoSeleccionado: se consultan todos los equipos.
   const jugadorId = jugadorSeleccionado?.id;
-  const modoTodos = equipos.length >= 2 && verTodos;
   const idsConsulta = modoTodos
     ? equipos.map((e) => e.id)
     : equipoSeleccionado
@@ -130,10 +128,9 @@ const PartidosPage = () => {
 
   const handleCambiarEquipo = (valor: string) => {
     if (valor === TODOS_LOS_EQUIPOS) {
-      setVerTodos(true);
+      seleccionarTodos();
       return;
     }
-    setVerTodos(false);
     seleccionarEquipo(valor);
   };
 

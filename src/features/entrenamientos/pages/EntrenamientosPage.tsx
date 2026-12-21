@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import EntrenamientoRespuestaCard from '../components/EntrenamientoRespuestaCard';
 import { getMisEntrenamientos, type MiEntrenamiento } from '../services/entrenamientoService';
-import { useEquipo } from '../../../app/providers/EquipoContext';
+import { useEquipo, TODOS_LOS_EQUIPOS } from '../../../app/providers/EquipoContext';
 import { Select } from '../../../shared/components/ui';
 
-const TODOS_LOS_EQUIPOS = '__todos__';
+// Ventana de "pasados" que se muestra por defecto. Lo viejo queda detrás de "Ver todos".
+const DIAS_PASADOS_VISIBLES = 30;
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 const EntrenamientosPage = () => {
-  const { equipos, equipoSeleccionado, seleccionarEquipo } = useEquipo();
+  const { equipos, equipoSeleccionado, modoTodos, seleccionarEquipo, seleccionarTodos } = useEquipo();
   const [items, setItems] = useState<MiEntrenamiento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [verTodos, setVerTodos] = useState(false);
+  const [verHistorial, setVerHistorial] = useState(false);
 
   useEffect(() => {
     getMisEntrenamientos()
@@ -20,8 +22,7 @@ const EntrenamientosPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // "Todos mis equipos" sólo existe con 2 o más equipos. Filtro en cliente: el DTO trae `equipo`.
-  const modoTodos = equipos.length < 2 ? true : verTodos;
+  // Filtro en cliente por equipo: el DTO trae `equipo`. Misma regla que PartidosPage.
   const delEquipo = useMemo(
     () =>
       modoTodos || !equipoSeleccionado
@@ -30,19 +31,28 @@ const EntrenamientosPage = () => {
     [items, modoTodos, equipoSeleccionado],
   );
 
-  const { proximos, pasados } = useMemo(() => {
+  const { proximos, pasadosRecientes, pasadosAntiguos } = useMemo(() => {
     const ahora = Date.now();
+    const limite = ahora - DIAS_PASADOS_VISIBLES * MS_POR_DIA;
     const prox = delEquipo.filter((e) => new Date(e.fecha).getTime() >= ahora);
-    const pas = delEquipo.filter((e) => new Date(e.fecha).getTime() < ahora).reverse();
-    return { proximos: prox, pasados: pas };
+    const pasados = delEquipo
+      .filter((e) => new Date(e.fecha).getTime() < ahora)
+      .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+    return {
+      proximos: prox,
+      pasadosRecientes: pasados.filter((e) => new Date(e.fecha).getTime() >= limite),
+      pasadosAntiguos: pasados.filter((e) => new Date(e.fecha).getTime() < limite),
+    };
   }, [delEquipo]);
+
+  // Por defecto: sólo los últimos 30 días. "Ver todos" muestra también los anteriores.
+  const pasadosVisibles = verHistorial ? [...pasadosRecientes, ...pasadosAntiguos] : pasadosRecientes;
 
   const handleCambiarEquipo = (valor: string) => {
     if (valor === TODOS_LOS_EQUIPOS) {
-      setVerTodos(true);
+      seleccionarTodos();
       return;
     }
-    setVerTodos(false);
     seleccionarEquipo(valor);
   };
 
@@ -87,12 +97,29 @@ const EntrenamientosPage = () => {
             )}
           </section>
 
-          {pasados.length > 0 && (
+          {pasadosAntiguos.length + pasadosRecientes.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-slate-900">Últimos 30 días</h2>
-              {pasados.map((e) => (
-                <EntrenamientoRespuestaCard key={e._id} entrenamiento={e} />
-              ))}
+              <header className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-slate-900">
+                  {verHistorial ? 'Pasados' : `Últimos ${DIAS_PASADOS_VISIBLES} días`}
+                </h2>
+                {pasadosAntiguos.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setVerHistorial((v) => !v)}
+                    className="text-sm font-medium text-brand-600 hover:text-brand-700"
+                  >
+                    {verHistorial ? 'Ver sólo los últimos 30 días' : `Ver todos (${pasadosAntiguos.length} anteriores)`}
+                  </button>
+                )}
+              </header>
+              {pasadosVisibles.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-500">
+                  No hubo entrenamientos en los últimos 30 días.
+                </div>
+              ) : (
+                pasadosVisibles.map((e) => <EntrenamientoRespuestaCard key={e._id} entrenamiento={e} />)
+              )}
             </section>
           )}
         </>

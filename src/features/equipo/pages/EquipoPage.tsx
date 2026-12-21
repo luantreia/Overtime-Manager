@@ -5,7 +5,7 @@ import TeamSelector from '../components/TeamSelector';
 
 const EquipoPage = () => {
   const { jugadorSeleccionado } = useJugador();
-  const { equipoSeleccionado, loading, error, recargarEquipos } = useEquipo();
+  const { equipos, equipoSeleccionado, modoTodos, loading, error, recargarEquipos } = useEquipo();
 
   if (!jugadorSeleccionado) {
     return (
@@ -36,6 +36,12 @@ const EquipoPage = () => {
           >
             Reintentar
           </button>
+        </div>
+      ) : modoTodos ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          {equipos.map((equipo) => (
+            <EquipoCard key={equipo.id} equipo={equipo} />
+          ))}
         </div>
       ) : equipoSeleccionado ? (
         <div className="grid gap-6 md:grid-cols-2">
