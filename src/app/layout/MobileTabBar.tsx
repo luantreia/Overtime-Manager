@@ -43,6 +43,8 @@ export default function MobileTabBar() {
         { to: '/notificaciones', label: 'Notificaciones', icon: <BellIcon />, badge: pendientes },
         { to: '/perfil', label: 'Perfil', icon: <UserCircleIcon /> },
       ]}
+      // El punto de "Más" usa el mismo contador que la bandeja (no sólo el de su ítem).
+      pendientesMas={pendientes}
       onLogout={() => {
         logout();
         navigate('/login');

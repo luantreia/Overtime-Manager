@@ -2,19 +2,20 @@ import { useEffect, useState } from 'react';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { getTemporadasDelJugador } from '../services/temporadasService';
 import type { TemporadaJugador } from '../../../types';
-import { useToast } from '../../../shared/components/Toast/ToastProvider';
-
 const TemporadasPage = () => {
-  const { addToast } = useToast();
   const { jugadorSeleccionado } = useJugador();
   const [temporadas, setTemporadas] = useState<TemporadaJugador[]>([]);
   // Arranca en true: si no, el primer render muestra "no participás en ninguna" antes del fetch.
   const [loading, setLoading] = useState(true);
+  // Un fallo de carga no es "no participás en ninguna": tiene su propio estado, con Reintentar.
+  const [error, setError] = useState(false);
+  const [reintento, setReintento] = useState(0);
 
   useEffect(() => {
     const jugadorId = jugadorSeleccionado?.id;
     if (!jugadorId) {
       setTemporadas([]);
+      setError(false);
       return;
     }
 
@@ -23,6 +24,7 @@ const TemporadasPage = () => {
     const cargar = async () => {
       try {
         setLoading(true);
+        setError(false);
         const temporadasDelJugador = await getTemporadasDelJugador(jugadorId);
         if (isCancelled) return;
 
@@ -50,10 +52,11 @@ const TemporadasPage = () => {
         });
 
         setTemporadas(temporadasOrdenadas);
-      } catch (error) {
-        console.error(error);
+      } catch (err) {
+        console.error(err);
         if (!isCancelled) {
-          addToast({ type: 'error', title: 'Error', message: 'No pudimos cargar las temporadas del jugador.' });
+          setTemporadas([]);
+          setError(true);
         }
       } finally {
         if (!isCancelled) setLoading(false);
@@ -65,7 +68,7 @@ const TemporadasPage = () => {
     return () => {
       isCancelled = true;
     };
-  }, [jugadorSeleccionado?.id, addToast]);
+  }, [jugadorSeleccionado?.id, reintento]);
 
   if (!jugadorSeleccionado) {
     return (
@@ -89,6 +92,17 @@ const TemporadasPage = () => {
 
       {loading ? (
         <p className="text-sm text-slate-500">Cargando temporadas…</p>
+      ) : error ? (
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">
+          <p>No pudimos cargar tus temporadas. Revisá tu conexión e intentá de nuevo.</p>
+          <button
+            type="button"
+            onClick={() => setReintento((n) => n + 1)}
+            className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-semibold text-rose-800 hover:bg-rose-100"
+          >
+            Reintentar
+          </button>
+        </div>
       ) : temporadas.length > 0 ? (
         <section className="grid gap-4 md:grid-cols-2">
           {temporadas.map((temporada) => {
