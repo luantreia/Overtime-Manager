@@ -164,11 +164,11 @@ const PartidosPage = () => {
   ) : sinEquipos ? (
     estadoVacio('Este jugador todavía no está en ningún equipo. Pedile a tu DT que te agregue al plantel.')
   ) : (
-    <section className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-3">
-        <header className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Próximos partidos</h2>
-          <span className="text-xs uppercase tracking-wide text-muted">En agenda</span>
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="min-w-0 space-y-3">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 className="min-w-0 text-lg font-semibold text-slate-900">Próximos partidos</h2>
+          <span className="shrink-0 text-xs uppercase tracking-wide text-muted">En agenda</span>
         </header>
         {loading || cargandoEquipos ? (
           <div className="space-y-2">
@@ -189,10 +189,10 @@ const PartidosPage = () => {
         )}
       </div>
 
-      <div className="space-y-3">
-        <header className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Resultados recientes</h2>
-          <span className="text-xs uppercase tracking-wide text-muted">
+      <div className="min-w-0 space-y-3">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 className="min-w-0 text-lg font-semibold text-slate-900">Resultados recientes</h2>
+          <span className="shrink-0 text-xs uppercase tracking-wide text-muted">
             {mostrarTodosRecientes ? 'Hasta 10' : 'Últimos 3'}
           </span>
         </header>

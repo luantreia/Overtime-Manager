@@ -28,7 +28,7 @@ const agruparFilas = (filas: FilaTabla[], miEquipoId: string) => {
 
 const TablaGrupo = ({ filas, miEquipoId }: { filas: FilaTabla[]; miEquipoId: string }) => (
   // Scroll horizontal en móvil: las columnas mínimas (pos, equipo, PJ, PG, Pts) quedan a la vista.
-  <div className="overflow-x-auto">
+  <div className="w-full min-w-0 max-w-full overflow-x-auto">
     <table className="min-w-full text-xs sm:text-sm">
       <caption className="sr-only">Tabla de posiciones</caption>
       <thead>
@@ -104,7 +104,7 @@ const TablaPosicionesFase = ({ temporadaId, equipoId, temporadaNombre }: Props) 
   }, [temporadaId, equipoId, reintento]);
 
   return (
-    <section aria-labelledby={`tabla-${temporadaId}-${equipoId}`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6">
+    <section aria-labelledby={`tabla-${temporadaId}-${equipoId}`} className="min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6">
       <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={`tabla-${temporadaId}-${equipoId}`} className="text-base font-semibold text-slate-900">
           Posiciones · {temporadaNombre}

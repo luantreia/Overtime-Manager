@@ -151,7 +151,7 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
         <p className="text-xs font-bold uppercase tracking-wide text-muted">
           {etiquetaEstadoPartido(partido.estado)}
         </p>
-        <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
           <p className="break-words text-sm font-semibold leading-tight text-slate-900">
             {extractEquipoNombre(partido.equipoLocal, 'Local')}
           </p>

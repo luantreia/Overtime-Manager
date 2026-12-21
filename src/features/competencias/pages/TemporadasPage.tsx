@@ -105,7 +105,7 @@ const TemporadasPage = () => {
           </button>
         </div>
       ) : temporadas.length > 0 ? (
-        <section className="grid gap-4 md:grid-cols-2">
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {temporadas.map((temporada) => {
             const ahora = new Date();
             const fechaFin = temporada.fechaFin ? new Date(temporada.fechaFin) : null;
@@ -116,10 +116,10 @@ const TemporadasPage = () => {
             return (
               // El backend manda el id de la temporada, no el del contrato: si un jugador tiene
               // dos contratos en la misma temporada, el id solo repetiría la key de React.
-              <div key={`${temporada.id}-${temporada.equipo.id}-${temporada.rol ?? ''}`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+              <div key={`${temporada.id}-${temporada.equipo.id}-${temporada.rol ?? ''}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
                 <div className="flex items-center justify-between mb-4">
-                  <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-slate-900">{temporada.nombre}</h3>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words text-lg font-semibold text-slate-900">{temporada.nombre}</h3>
                     <p className="text-sm text-slate-500">{temporada.competencia.nombre}</p>
                   </div>
                   <div className="text-right ml-4">

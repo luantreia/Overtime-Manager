@@ -73,7 +73,7 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to, comp
     const TagCompacta = alHacerClick ? 'div' : 'article';
     return (
       <TagCompacta
-        className={`flex min-h-[72px] items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm transition ${
+        className={`flex w-full min-w-0 min-h-[72px] items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm transition ${
           alHacerClick ? 'cursor-pointer hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40' : ''
         }`}
         onClick={handleClick}
@@ -90,7 +90,7 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to, comp
             {nombreLocal} <span className="font-normal text-muted">vs</span> {nombreVisitante}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-end gap-1 whitespace-nowrap">
           {mostrarMarcador && (
             <span className="text-lg font-bold tabular-nums text-slate-900">
               {partido.marcadorLocal ?? 0}-{partido.marcadorVisitante ?? 0}
