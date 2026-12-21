@@ -26,7 +26,7 @@ export default function NotificacionesPage() {
             role="tab"
             aria-selected={pestana === p.id}
             onClick={() => setPestana(p.id)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+            className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-semibold sm:flex-none ${
               pestana === p.id
                 ? 'bg-brand-600 text-white'
                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'

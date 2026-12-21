@@ -14,15 +14,6 @@ import EntrenamientoRespuestaCard from '../../entrenamientos/components/Entrenam
 import { admiteRespuesta, getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
 import { usePendientesDelJugador } from '../../../app/hooks/usePendientesDelJugador';
 
-const formatearCuando = (iso: string) =>
-  new Date(iso).toLocaleString('es-AR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
 const DashboardPage = () => {
   const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
   const { equipos, equipoSeleccionado } = useEquipo();
@@ -212,28 +203,28 @@ const DashboardPage = () => {
       {sinResponder.length > 0 || pendientesBandeja > 0 ? (
         <section aria-label="Pendientes" className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
           <p className="font-semibold">Pendiente</p>
-          {sinResponder.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          {sinResponder.length > 0 && proximoSinResponder ? (
+            // Voy / No voy desde el inicio, sin navegar. Si hay más de uno, el enlace lleva al listado.
+            <div className="space-y-2">
               <p>
                 {sinResponder.length === 1
                   ? 'Tenés 1 entrenamiento sin responder'
                   : `Tenés ${sinResponder.length} entrenamientos sin responder`}
-                {proximoSinResponder ? (
-                  <>
-                    {' · próximo: '}
-                    <span className="font-semibold capitalize">{formatearCuando(proximoSinResponder.fecha)}</span>
-                  </>
-                ) : null}
               </p>
-              <Link to="/entrenamientos" className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
-                Responder
-              </Link>
+              <div className="rounded-xl border border-amber-200 bg-white p-3 text-slate-900">
+                <EntrenamientoRespuestaCard entrenamiento={proximoSinResponder} variante="compacta" />
+              </div>
+              {sinResponder.length > 1 ? (
+                <Link to="/entrenamientos" className="inline-flex min-h-11 items-center font-semibold text-amber-900 underline">
+                  Ver todos los entrenamientos
+                </Link>
+              ) : null}
             </div>
           ) : null}
           {pendientesBandeja > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p>{pendientesBandeja === 1 ? '1 solicitud para resolver' : `${pendientesBandeja} solicitudes para resolver`}</p>
-              <Link to="/notificaciones" className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100">
+              <Link to="/notificaciones" className="inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-900 hover:bg-amber-100">
                 Ver solicitudes
               </Link>
             </div>
@@ -286,21 +277,12 @@ const DashboardPage = () => {
         ) : null}
       </section>
 
-      {ultimoResultado && !loading ? (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Último resultado</h2>
-            <Link to="/partidos" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Ver partidos →</Link>
-          </div>
-          <PartidoCard partido={ultimoResultado} variante="resultado" to={`/partidos/${ultimoResultado.id}`} />
-        </section>
-      ) : null}
-
+      {/* Próximo entrenamiento antes que el último resultado: lo que pide una respuesta va primero. */}
       {proximoEntrenamiento ? (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Próximo entrenamiento</h2>
-            <Link to="/entrenamientos" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Ver todos →</Link>
+            <Link to="/entrenamientos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:text-brand-700">Ver todos →</Link>
           </div>
           <EntrenamientoRespuestaCard entrenamiento={proximoEntrenamiento} />
         </section>
@@ -309,6 +291,16 @@ const DashboardPage = () => {
         <section className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-6 text-sm text-slate-500">
           <p className="font-semibold text-slate-700">No tenés entrenamientos convocados</p>
           <p className="mt-1">Los crea tu DT. Si tu equipo entrena y no ves nada, pedile que te sume al plantel.</p>
+        </section>
+      ) : null}
+
+      {ultimoResultado && !loading ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-slate-900">Último resultado</h2>
+            <Link to="/partidos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:text-brand-700">Ver partidos →</Link>
+          </div>
+          <PartidoCard partido={ultimoResultado} variante="resultado" to={`/partidos/${ultimoResultado.id}`} />
         </section>
       ) : null}
 

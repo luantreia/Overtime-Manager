@@ -36,6 +36,11 @@ const fechaLarga = (iso: string) =>
 interface Props {
   entrenamiento: MiEntrenamiento;
   onCambio?: (id: string, respuesta: AsistenciaEntrenamientoRespuesta) => void;
+  /**
+   * `compacta` quita el marco y el lugar: es para la franja de pendientes del inicio, donde la
+   * tarjeta va dentro de otra caja y lo que importa es responder en el primer pantallazo.
+   */
+  variante?: 'completa' | 'compacta';
 }
 
 /**
@@ -44,8 +49,9 @@ interface Props {
  * aviso si el servidor la rechaza: es reversible y no pasa por aprobación, así que esperar
  * el round-trip sólo agregaría fricción.
  */
-const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
+const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio, variante = 'completa' }: Props) => {
   const { addToast } = useToast();
+  const compacta = variante === 'compacta';
   const [respuesta, setRespuesta] = useState(e.respuesta);
   const [motivo, setMotivo] = useState(e.respuestaMotivo);
   const [guardando, setGuardando] = useState(false);
@@ -90,18 +96,20 @@ const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
   const titulo = e.titulo || TIPO_LABEL[e.tipo ?? 'general'] || 'Entrenamiento';
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article className={compacta ? '' : 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-            {e.equipo?.nombre ?? 'Tu equipo'}
-          </p>
-          <h3 className="mt-0.5 font-semibold text-slate-900">{titulo}</h3>
+          {!compacta && (
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
+              {e.equipo?.nombre ?? 'Tu equipo'}
+            </p>
+          )}
+          <h3 className={`${compacta ? 'font-semibold' : 'mt-0.5 font-semibold'} text-slate-900`}>{titulo}</h3>
           <p className="mt-1 flex items-center gap-1 text-sm capitalize text-slate-600">
             <ClockIcon className="h-4 w-4 shrink-0" aria-hidden />
             {fechaLarga(e.fecha)}
           </p>
-          {e.lugar && (
+          {e.lugar && !compacta && (
             <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-600">
               <MapPinIcon className="h-4 w-4 shrink-0" aria-hidden />
               {e.lugar}
@@ -173,15 +181,20 @@ const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
               id={`motivo-${e._id}`}
               type="text"
               maxLength={200}
+              enterKeyHint="send"
               value={motivo}
               onChange={(ev) => setMotivo(ev.target.value)}
+              // Con el teclado abierto, la tarjeta puede quedar tapada: se la trae al centro para
+              // que el campo y el botón Guardar sigan a la vista. `?.` por entornos sin scrollIntoView.
+              onFocus={(ev) => ev.currentTarget.scrollIntoView?.({ block: 'center', behavior: 'smooth' })}
               disabled={guardando}
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              // 16px en móvil: iOS Safari hace zoom por debajo de eso.
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:text-sm"
             />
             <button
               type="submit"
               disabled={guardando}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Guardar
             </button>

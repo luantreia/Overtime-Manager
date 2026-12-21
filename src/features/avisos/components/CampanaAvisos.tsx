@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { BellIcon } from '@heroicons/react/24/outline';
+import { BellIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import {
   marcarAvisoComoLeido,
   marcarTodosComoLeidos,
@@ -25,6 +26,8 @@ export default function CampanaAvisos() {
   const botonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const tituloId = useId();
+  // Posición del desplegable en escritorio, tomada del botón al abrir. Se usa un portal (ver abajo).
+  const [posicion, setPosicion] = useState({ top: 0, right: 0 });
 
   useEffect(() => {
     if (!abierto) return;
@@ -38,7 +41,9 @@ export default function CampanaAvisos() {
       }
     };
     const alHacerClic = (evento: MouseEvent) => {
-      if (!contenedorRef.current?.contains(evento.target as Node)) setAbierto(false);
+      // El panel vive en un portal, fuera del contenedor: un clic adentro del panel no cuenta como afuera.
+      const destino = evento.target as Node;
+      if (!contenedorRef.current?.contains(destino) && !panelRef.current?.contains(destino)) setAbierto(false);
     };
 
     document.addEventListener('keydown', alTeclear);
@@ -64,11 +69,17 @@ export default function CampanaAvisos() {
       <button
         ref={botonRef}
         type="button"
-        onClick={() => setAbierto((v) => !v)}
+        onClick={() => {
+          if (!abierto && botonRef.current) {
+            const r = botonRef.current.getBoundingClientRect();
+            setPosicion({ top: r.bottom + 8, right: window.innerWidth - r.right });
+          }
+          setAbierto((v) => !v);
+        }}
         aria-label={etiqueta}
         aria-haspopup="dialog"
         aria-expanded={abierto}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg sm:h-10 sm:w-10 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         <BellIcon className="h-6 w-6" aria-hidden="true" />
         {noLeidas > 0 ? (
@@ -81,30 +92,49 @@ export default function CampanaAvisos() {
         ) : null}
       </button>
 
-      {abierto ? (
+      {/*
+        En móvil el panel es una hoja inferior (fija al borde, por encima de la barra de navegación,
+        con handle y botón de cerrar de 44px). Desde sm vuelve a ser el desplegable de siempre.
+      */}
+      {abierto ? createPortal(
         <div
           ref={panelRef}
           role="dialog"
           aria-labelledby={tituloId}
           tabIndex={-1}
-          className="absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white shadow-card focus:outline-none"
+          style={{ '--campana-top': `${posicion.top}px`, '--campana-right': `${posicion.right}px` } as CSSProperties}
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-card focus:outline-none sm:inset-x-auto sm:bottom-auto sm:top-[var(--campana-top)] sm:right-[var(--campana-right)] sm:max-h-none sm:w-[min(22rem,calc(100vw-2rem))] sm:rounded-2xl sm:pb-0"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-slate-300 sm:hidden" />
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
             <h2 id={tituloId} className="text-sm font-semibold text-slate-900">Avisos</h2>
-            <button
-              type="button"
-              onClick={() => void marcarTodosComoLeidos()}
-              disabled={noLeidas === 0}
-              className="text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:text-slate-400"
-            >
-              Marcar todo como leído
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => void marcarTodosComoLeidos()}
+                disabled={noLeidas === 0}
+                className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:text-slate-400 sm:min-h-0 sm:px-0"
+              >
+                Marcar todo como leído
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAbierto(false);
+                  botonRef.current?.focus();
+                }}
+                aria-label="Cerrar avisos"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 sm:hidden"
+              >
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {ultimos.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-slate-500">Todavía no tenés avisos.</p>
           ) : (
-            <ul className="max-h-[70vh] divide-y divide-slate-100 overflow-y-auto">
+            <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto overscroll-contain sm:max-h-[70vh] sm:flex-none">
               {ultimos.map((aviso) => (
                 <li key={aviso._id} className="flex gap-3 px-4 py-3">
                   <span
@@ -126,7 +156,7 @@ export default function CampanaAvisos() {
                         <a
                           href={urlAvisoDt(aviso)}
                           onClick={() => void marcarAvisoComoLeido(aviso._id)}
-                          className="mt-1 inline-block text-xs font-semibold text-brand-600 hover:text-brand-700"
+                          className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-brand-600 hover:text-brand-700 sm:min-h-0"
                         >
                           Abrir en el panel de DT
                         </a>
@@ -137,7 +167,8 @@ export default function CampanaAvisos() {
               ))}
             </ul>
           )}
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );

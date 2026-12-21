@@ -93,7 +93,7 @@ const EntrenamientosPage = () => {
                   <button
                     type="button"
                     onClick={() => setVerHistorial((v) => !v)}
-                    className="text-sm font-medium text-brand-600 hover:text-brand-700"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-brand-600 hover:text-brand-700"
                   >
                     {verHistorial ? 'Ver sólo los últimos 30 días' : `Ver todos (${pasadosAntiguos.length} anteriores)`}
                   </button>

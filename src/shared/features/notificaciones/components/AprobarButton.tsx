@@ -46,7 +46,7 @@ export const AprobarButton: React.FC<AprobarButtonProps> = ({
       disabled={isDisabled}
       onClick={handleClick}
       aria-describedby={sinPermiso && motivo ? motivoId(solicitud._id) : undefined}
-      className={`rounded px-3 py-1 text-xs font-semibold text-white transition-colors ${
+      className={`min-h-11 rounded px-4 text-sm font-semibold text-white transition-colors sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs ${
         sinPermiso
           ? 'bg-slate-400 cursor-not-allowed'
           : 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300'

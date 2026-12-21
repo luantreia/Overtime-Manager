@@ -148,7 +148,7 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
       <button
         onClick={onEditar}
         disabled={solicitud.estado !== 'pendiente'}
-        className="rounded border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 rounded border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs disabled:cursor-not-allowed disabled:opacity-50"
       >
         Editar
       </button>
@@ -157,25 +157,29 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
       {canApprove !== false && (
         <>
           {isRechazando ? (
-            // Modo confirmación de rechazo
+            // Modo confirmación de rechazo.
+            // TODO(overtime-kit v0.15.0+): en móvil, pasar esto a una hoja inferior con
+            // <Overlay presentacion="sheet"> (motivo con input de 16px y los dos botones de 44px).
+            // Hasta que se instale v0.15.0 se queda en línea, con los tamaños táctiles ya aplicados.
             <div className="flex items-center gap-1">
               <input
                 type="text"
                 value={rechazoEdit?.motivo || ''}
                 onChange={(e) => setRechazoEdit({ id: solicitud._id, motivo: e.target.value })}
                 placeholder="Motivo"
-                className="w-32 rounded border border-slate-300 px-2 py-1 text-xs"
+                onFocus={(e) => e.currentTarget.scrollIntoView?.({ block: 'center', behavior: 'smooth' })}
+                className="min-h-11 min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-base sm:w-32 sm:flex-none sm:text-xs"
               />
               <button
                 disabled={isAccionando || !puedeResolver || !rechazoEdit?.motivo?.trim()}
                 onClick={onRechazar}
-                className="rounded bg-rose-600 px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300"
+                className="min-h-11 rounded bg-rose-600 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs"
               >
                 Confirmar
               </button>
               <button
                 onClick={() => setRechazoEdit(null)}
-                className="rounded border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="min-h-11 rounded border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs"
               >
                 Cancelar
               </button>
@@ -186,7 +190,7 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
               disabled={isAccionando || solicitud.estado !== 'pendiente' || !puedeResolver}
               aria-describedby={motivoVisible ? motivoId(solicitud._id) : undefined}
               onClick={() => setRechazoEdit({ id: solicitud._id, motivo: '' })}
-              className="rounded bg-rose-600 px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300"
+              className="min-h-11 rounded bg-rose-600 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs"
             >
               Rechazar
             </button>
@@ -200,7 +204,7 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
           type="button"
           disabled={isAccionando}
           onClick={onCancelar}
-          className="rounded border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cancelar solicitud
         </button>
