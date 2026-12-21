@@ -34,7 +34,7 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
       {/* Header de la categoría */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-slate-900">{categoria}</h2>
         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
           {items.length}

@@ -101,8 +101,8 @@ const PerfilPage = () => {
               />
             </div>
 
-            <div className="mt-4 flex items-center justify-between">
-              {feedback ? <span className="text-sm text-slate-500">{feedback}</span> : null}
+            <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
+              {feedback ? <span className="min-w-0 text-sm text-slate-500">{feedback}</span> : null}
               <button
                 type="submit"
                 disabled={savingPerfil}
@@ -139,8 +139,8 @@ const PerfilPage = () => {
               />
             </div>
 
-            <div className="mt-4 flex items-center justify-between">
-              {passwordFeedback ? <span className="text-sm text-slate-500">{passwordFeedback}</span> : null}
+            <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
+              {passwordFeedback ? <span className="min-w-0 text-sm text-slate-500">{passwordFeedback}</span> : null}
               <button
                 type="submit"
                 disabled={savingPassword}

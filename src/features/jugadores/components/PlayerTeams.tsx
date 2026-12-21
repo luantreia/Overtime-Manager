@@ -100,13 +100,13 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
             return (
               <li key={eq.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
                 <div>
-                  <div className="font-medium text-slate-900">{eq.nombre}</div>
+                  <div className="break-words font-medium text-slate-900">{eq.nombre}</div>
                   {eq.descripcion ? <div className="text-xs text-slate-500">{eq.descripcion}</div> : null}
                   {contrato ? (
                     <div className="text-xs text-slate-500">Rol: {contrato.rol || 'jugador'}</div>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
                   {contrato && onEditarContrato ? (
                     <button
                       type="button"

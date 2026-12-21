@@ -334,7 +334,7 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
 
         {/* Barra de acción masiva */}
         {canApprove !== false && selectedIds.size > 0 && (
-          <div className="flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
             <span className="text-sm font-medium text-brand-800">
               {selectedIds.size} solicitud{selectedIds.size === 1 ? '' : 'es'} seleccionada{selectedIds.size === 1 ? '' : 's'}
             </span>

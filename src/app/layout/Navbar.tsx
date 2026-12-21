@@ -32,7 +32,7 @@ export default function Navbar() {
     `block rounded-lg px-3 py-2 transition-colors ${isActive ? 'bg-brand-100 text-brand-700' : 'hover:bg-slate-100'}`;
 
   return (
-    <header className="border-b border-slate-200 bg-white/70 backdrop-blur">
+    <header className="min-w-0 overflow-x-clip border-b border-slate-200 bg-white/70 backdrop-blur">
       <AvisoEnVivo />
 
       {/* Móvil: una sola fila compacta (~60 px) con jugador, equipo y campana. No lleva logo: en
@@ -40,7 +40,9 @@ export default function Navbar() {
       <div className="flex items-center gap-2 px-4 py-2 lg:hidden">
         <ContextoJugador compacto />
         {isAuthenticated ? (
-          <CampanaAvisos />
+          <div className="shrink-0">
+            <CampanaAvisos />
+          </div>
         ) : (
           <NavLink to="/login" className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700">
             Iniciar sesión

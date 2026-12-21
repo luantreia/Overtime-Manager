@@ -176,12 +176,12 @@ const GestionSection = () => {
 
       <div className="grid gap-6 md:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-slate-900">Mis jugadores</h3>
               <p className="mt-1 text-sm text-slate-500">Jugadores que administrás o creaste.</p>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{jugadoresCount}</div>
+            <div className="shrink-0 text-2xl font-bold text-slate-900">{jugadoresCount}</div>
           </div>
           <button
             type="button"
@@ -193,12 +193,12 @@ const GestionSection = () => {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-slate-900">Mis equipos</h3>
               <p className="mt-1 text-sm text-slate-500">Equipos que administrás o creaste.</p>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{equiposCount}</div>
+            <div className="shrink-0 text-2xl font-bold text-slate-900">{equiposCount}</div>
           </div>
           <button
             type="button"

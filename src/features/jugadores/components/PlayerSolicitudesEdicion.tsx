@@ -363,7 +363,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
             const esSolicitante = getCreadoPorId(solicitud.creadoPor) === user?.id;
 
             return (
-              <li key={`${solicitud._id}-${index}`} className="flex items-start justify-between p-3 border border-slate-100 rounded-lg">
+              <li key={`${solicitud._id}-${index}`} className="flex items-start justify-between gap-3 p-3 border border-slate-100 rounded-lg">
                 <div className="text-sm flex-1">
                   <div className="font-medium text-slate-900">{getTipoLabel(solicitud.tipo)}</div>
                   <div className="text-xs text-slate-500 mt-1">
@@ -410,7 +410,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                   )}
                 </div>
                 <div className="ml-4 flex items-center gap-2">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getEstadoColor(solicitud.estado)}`}>
+                  <span className={`inline-flex shrink-0 items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getEstadoColor(solicitud.estado)}`}>
                     Pendiente
                   </span>
                   {(acciones.puedeCancelar || acciones.puedeAprobar || acciones.puedeRechazar) && (

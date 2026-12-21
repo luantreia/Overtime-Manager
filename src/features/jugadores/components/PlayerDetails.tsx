@@ -73,7 +73,7 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
       </header>
 
       {!edit ? (
-        <div className="space-y-2 text-sm text-slate-700">
+        <div className="min-w-0 break-words space-y-2 text-sm text-slate-700">
           <div>
             <strong>Nombre:</strong> {jugador.nombre}
           </div>

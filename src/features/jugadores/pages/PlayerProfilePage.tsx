@@ -178,7 +178,7 @@ const PlayerProfilePage: React.FC = () => {
         </div>
 
         <div className="order-1 space-y-6 lg:order-none lg:col-span-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-semibold">Acciones</h3>
             <div>
               <button

@@ -34,8 +34,8 @@ const PlayerRequests: React.FC<Props> = ({ solicitudes = [], onCancelar, onAcept
             const showAcceptReject = (s.origen === 'jugador' && (isEquipoAdmin || isAdminGlobal)) || (s.origen === 'equipo' && (isJugadorAdmin || isAdminGlobal));
 
             return (
-              <li key={s.id} className="flex items-start justify-between">
-                <div className="text-sm">
+              <li key={s.id} className="flex items-start justify-between gap-3">
+                <div className="min-w-0 break-words text-sm">
                   <div className="font-medium text-slate-900">{s.jugador.nombre}</div>
                   <div className="text-xs text-slate-500">Origen: {s.origen ?? '—'}</div>
                   {s.equipo ? <div className="text-xs text-slate-500">Equipo: {s.equipo.nombre}</div> : null}

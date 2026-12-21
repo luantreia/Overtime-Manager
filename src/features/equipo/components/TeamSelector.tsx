@@ -56,7 +56,7 @@ const TeamSelector = ({ compacto = false }: { compacto?: boolean } = {}) => {
 
   if (equipos.length === 1) {
     return (
-      <p className="text-sm text-slate-700">
+      <p className="min-w-0 truncate text-sm text-slate-700">
         <span className="text-slate-500">Equipo: </span>
         <span className="font-semibold">{equipos[0].nombre}</span>
       </p>
