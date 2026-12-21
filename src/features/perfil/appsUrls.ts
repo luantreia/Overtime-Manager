@@ -1,0 +1,12 @@
+// Destinos de las otras apps del ecosistema. Las apps no comparten sesión: el usuario tiene que
+// iniciar sesión de nuevo en cada una. Los valores de producción son el fallback si la variable
+// de entorno no está definida (ver .env.example).
+
+/** Gestión de equipos (dodgeballmanager). */
+export const DT_URL: string = process.env.REACT_APP_DT_URL || 'https://overtime-dt.vercel.app';
+
+/** Control de partido en vivo (Overtime-Partido). */
+export const PARTIDO_URL: string = process.env.REACT_APP_PARTIDO_URL || 'https://overtime-partido.vercel.app';
+
+/** Roles de partido que dan acceso a Overtime-Partido. */
+export const ROLES_PLANILLERO_PARTIDO = ['planillero', 'mesa'] as const;

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { actualizarUsuario, cambiarPassword } from '../services/usuarioService';
 import { Input } from '../../../shared/components/ui';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
-import SolicitudModal from '../../../shared/components/SolicitudModal/SolicitudModal';
-import { SolicitudEdicionTipo } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
-import { authFetch } from '../../../shared/utils/authFetch';
+import GestionSection from '../components/GestionSection';
 
+/**
+ * Dos bloques separados. "Mi cuenta" es personal: datos, contraseña y cerrar sesión (el único
+ * "Cerrar sesión" de la página). "Gestión" aparece sólo si el usuario administra algo.
+ */
 const PerfilPage = () => {
   const { user, refreshProfile, logout } = useAuth();
   const { addToast } = useToast();
@@ -19,50 +21,6 @@ const PerfilPage = () => {
   const [passwordNueva, setPasswordNueva] = useState('');
   const [passwordFeedback, setPasswordFeedback] = useState<string | null>(null);
   const [savingPassword, setSavingPassword] = useState(false);
-
-  const [isSolicitudOpen, setIsSolicitudOpen] = useState(false);
-  const [prefillTipo, setPrefillTipo] = useState<SolicitudEdicionTipo | undefined>(undefined);
-  const [prefillDatos, setPrefillDatos] = useState<Record<string, any>>({});
-  // null = cargando, 'error' = no se pudo cargar (no es un 0 real), número = cantidad.
-  type Contador = number | 'error' | null;
-  const [jugadoresCount, setJugadoresCount] = useState<Contador>(null);
-  const [equiposCount, setEquiposCount] = useState<Contador>(null);
-
-  const refreshCounts = async () => {
-    const [jugadores, equipos] = await Promise.allSettled([
-      authFetch<any[]>('/jugadores/admin'),
-      authFetch<any[]>('/equipos/admin'),
-    ]);
-    setJugadoresCount(jugadores.status === 'fulfilled' ? (Array.isArray(jugadores.value) ? jugadores.value.length : 0) : 'error');
-    setEquiposCount(equipos.status === 'fulfilled' ? (Array.isArray(equipos.value) ? equipos.value.length : 0) : 'error');
-  };
-
-  const mostrarContador = (c: Contador) => (c === 'error' ? 'No disponible' : c ?? '—');
-
-  useEffect(() => {
-    if (user) {
-      void refreshCounts();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-
-  const openSolicitud = (tipo: SolicitudEdicionTipo) => {
-    setPrefillTipo(tipo);
-    if (tipo === 'usuario-crear-jugador') {
-      setPrefillDatos({ nombre: '', alias: '', fechaNacimiento: '', genero: '', nacionalidad: '' });
-    } else if (tipo === 'usuario-crear-equipo') {
-      setPrefillDatos({ nombre: '', tipo: 'club', pais: '', descripcion: '', sitioWeb: '' });
-    } else {
-      setPrefillDatos({});
-    }
-    setIsSolicitudOpen(true);
-  };
-
-  const handleCloseSolicitud = () => {
-    setIsSolicitudOpen(false);
-    setPrefillTipo(undefined);
-    setPrefillDatos({});
-  };
 
   const handlePerfilSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -109,145 +67,101 @@ const PerfilPage = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Mi cuenta</h1>
-          <p className="text-sm text-slate-500">Actualizá tus datos personales y credenciales de acceso.</p>
-        </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-        >
-          Cerrar sesión
-        </button>
+    <div className="space-y-10">
+      <header>
+        <h1 className="text-2xl font-semibold text-slate-900">Mi cuenta</h1>
+        <p className="text-sm text-slate-500">Tus datos personales, tu contraseña y tu sesión.</p>
       </header>
 
-      <section className="grid gap-6 md:grid-cols-2">
-        <form className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card" onSubmit={handlePerfilSubmit}>
-          <h2 className="text-lg font-semibold text-slate-900">Datos personales</h2>
-          <p className="mt-1 text-sm text-slate-500">Esta información se muestra en las áreas de gestión interna.</p>
+      <section aria-labelledby="cuenta-titulo" className="space-y-6">
+        <h2 id="cuenta-titulo" className="sr-only">Datos de la cuenta</h2>
 
-          <div className="mt-4 space-y-4">
-            <Input
-              id="nombre"
-              label="Nombre completo"
-              type="text"
-              value={nombre}
-              onChange={(event) => setNombre((event.target as HTMLInputElement).value)}
-              required
-            />
+        <section className="grid gap-6 md:grid-cols-2">
+          <form className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card" onSubmit={handlePerfilSubmit}>
+            <h3 className="text-lg font-semibold text-slate-900">Datos personales</h3>
+            <p className="mt-1 text-sm text-slate-500">Esta información se muestra en las áreas de gestión interna.</p>
 
-            <Input
-              id="email"
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail((event.target as HTMLInputElement).value)}
-              required
-            />
-          </div>
+            <div className="mt-4 space-y-4">
+              <Input
+                id="nombre"
+                label="Nombre completo"
+                type="text"
+                value={nombre}
+                onChange={(event) => setNombre((event.target as HTMLInputElement).value)}
+                required
+              />
 
-          <div className="mt-4 flex items-center justify-between">
-            {feedback ? <span className="text-sm text-slate-500">{feedback}</span> : null}
-            <button
-              type="submit"
-              disabled={savingPerfil}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-brand-400"
-            >
-              {savingPerfil ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-          </div>
-        </form>
-
-        <form className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card" onSubmit={handlePasswordSubmit}>
-          <h2 className="text-lg font-semibold text-slate-900">Cambiar contraseña</h2>
-          <p className="mt-1 text-sm text-slate-500">Usá una clave segura y distinta en cada temporada.</p>
-
-          <div className="mt-4 space-y-4">
-            <Input
-              id="passwordActual"
-              label="Contraseña actual"
-              type="password"
-              value={passwordActual}
-              onChange={(event) => setPasswordActual((event.target as HTMLInputElement).value)}
-              required
-            />
-
-            <Input
-              id="passwordNueva"
-              label="Nueva contraseña"
-              type="password"
-              value={passwordNueva}
-              onChange={(event) => setPasswordNueva((event.target as HTMLInputElement).value)}
-              required
-            />
-          </div>
-
-          <div className="mt-4 flex items-center justify-between">
-            {passwordFeedback ? <span className="text-sm text-slate-500">{passwordFeedback}</span> : null}
-            <button
-              type="submit"
-              disabled={savingPassword}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-            >
-              {savingPassword ? 'Actualizando…' : 'Actualizar contraseña'}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-          <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Mis Jugadores</h2>
-              <p className="mt-1 text-sm text-slate-500">Jugadores que administrás o creaste.</p>
+              <Input
+                id="email"
+                label="Email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail((event.target as HTMLInputElement).value)}
+                required
+              />
             </div>
-            <div className="text-right text-2xl font-bold text-slate-900">{mostrarContador(jugadoresCount)}</div>
-          </div>
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => openSolicitud('usuario-crear-jugador')}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
-            >
-              Agregar jugador
-            </button>
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-          <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Mis Equipos</h2>
-              <p className="mt-1 text-sm text-slate-500">Equipos que administrás o creaste.</p>
+            <div className="mt-4 flex items-center justify-between">
+              {feedback ? <span className="text-sm text-slate-500">{feedback}</span> : null}
+              <button
+                type="submit"
+                disabled={savingPerfil}
+                className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-brand-400"
+              >
+                {savingPerfil ? 'Guardando…' : 'Guardar cambios'}
+              </button>
             </div>
-            <div className="text-right text-2xl font-bold text-slate-900">{mostrarContador(equiposCount)}</div>
-          </div>
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => openSolicitud('usuario-crear-equipo')}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
-            >
-              Agregar equipo
-            </button>
-          </div>
+          </form>
+
+          <form className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card" onSubmit={handlePasswordSubmit}>
+            <h3 className="text-lg font-semibold text-slate-900">Cambiar contraseña</h3>
+            <p className="mt-1 text-sm text-slate-500">Usá una clave segura y distinta en cada temporada.</p>
+
+            <div className="mt-4 space-y-4">
+              <Input
+                id="passwordActual"
+                label="Contraseña actual"
+                type="password"
+                value={passwordActual}
+                onChange={(event) => setPasswordActual((event.target as HTMLInputElement).value)}
+                required
+              />
+
+              <Input
+                id="passwordNueva"
+                label="Nueva contraseña"
+                type="password"
+                value={passwordNueva}
+                onChange={(event) => setPasswordNueva((event.target as HTMLInputElement).value)}
+                required
+              />
+            </div>
+
+            <div className="mt-4 flex items-center justify-between">
+              {passwordFeedback ? <span className="text-sm text-slate-500">{passwordFeedback}</span> : null}
+              <button
+                type="submit"
+                disabled={savingPassword}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+              >
+                {savingPassword ? 'Actualizando…' : 'Actualizar contraseña'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={logout}
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+          >
+            Cerrar sesión
+          </button>
         </div>
       </section>
 
-      {isSolicitudOpen && (
-        <SolicitudModal
-          isOpen={isSolicitudOpen}
-          contexto={{ contexto: 'usuario', entidadId: undefined }}
-          onClose={handleCloseSolicitud}
-          onSuccess={refreshCounts}
-          prefillTipo={prefillTipo}
-          prefillDatos={prefillDatos}
-        />
-      )}
+      <GestionSection />
     </div>
   );
 };
