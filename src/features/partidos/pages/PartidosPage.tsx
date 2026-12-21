@@ -3,9 +3,7 @@ import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../services/partidoService';
-import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
-import { DocumentTextIcon } from '@heroicons/react/24/outline';
 
 // Inicio del día de hoy en hora local, para comparar con el instante real de cada partido.
 const inicioDeHoy = (): Date => {
@@ -35,7 +33,8 @@ const PartidosPage = () => {
   const [recientes, setRecientes] = useState<PartidoMapeado[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const [mostrarTodosRecientes, setMostrarTodosRecientes] = useState(false);
+  const recientesVisibles = recientes.slice(0, mostrarTodosRecientes ? 10 : 3);
 
   // En modoTodos el contexto no tiene equipoSeleccionado: se consultan todos los equipos.
   const jugadorId = jugadorSeleccionado?.id;
@@ -121,11 +120,6 @@ const PartidosPage = () => {
     void refreshPartidos();
   }, [jugadorId, cargandoEquipos, refreshPartidos]);
 
-  // El detalle es una página propia (/partidos/:id), no un modal.
-  const handleAbrirInformacion = (partidoId: string) => {
-    navigate(`/partidos/${partidoId}`);
-  };
-
   if (!jugadorSeleccionado) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center">
@@ -136,18 +130,6 @@ const PartidosPage = () => {
       </div>
     );
   }
-
-  const botonDatos = (partidoId: string, nombre?: string) => (
-    <button
-      type="button"
-      onClick={() => handleAbrirInformacion(partidoId)}
-      aria-label={nombre ? `Ver datos del partido contra ${nombre}` : 'Ver datos del partido'}
-      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-    >
-      <DocumentTextIcon className="h-3.5 w-3.5" aria-hidden="true" />
-      Datos
-    </button>
-  );
 
   const estadoVacio = (texto: string) => (
     <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">{texto}</p>
@@ -183,23 +165,23 @@ const PartidosPage = () => {
     estadoVacio('Este jugador todavía no está en ningún equipo. Pedile a tu DT que te agregue al plantel.')
   ) : (
     <section className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-4">
+      <div className="space-y-3">
         <header className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">Próximos partidos</h2>
           <span className="text-xs uppercase tracking-wide text-muted">En agenda</span>
         </header>
         {loading || cargandoEquipos ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {Array.from({ length: 2 }).map((_, index) => (
-              <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+              <div key={index} className="h-[72px] animate-pulse rounded-xl bg-slate-200" />
             ))}
           </div>
         ) : errorCarga ? (
           estadoError
         ) : proximos.length ? (
-          <div className="space-y-4">
+          <div className="space-y-2">
             {proximos.map((partido) => (
-              <PartidoCard key={partido.id} partido={partido} to={`/partidos/${partido.id}`} actions={botonDatos(partido.id, partido.rival)} />
+              <PartidoCard key={partido.id} partido={partido} to={`/partidos/${partido.id}`} compacta />
             ))}
           </div>
         ) : (
@@ -207,30 +189,36 @@ const PartidosPage = () => {
         )}
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <header className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">Resultados recientes</h2>
-          <span className="text-xs uppercase tracking-wide text-muted">Hasta 10 más recientes</span>
+          <span className="text-xs uppercase tracking-wide text-muted">
+            {mostrarTodosRecientes ? 'Hasta 10' : 'Últimos 3'}
+          </span>
         </header>
         {loading || cargandoEquipos ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {Array.from({ length: 2 }).map((_, index) => (
-              <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+              <div key={index} className="h-[72px] animate-pulse rounded-xl bg-slate-200" />
             ))}
           </div>
         ) : errorCarga ? (
           estadoError
         ) : recientes.length ? (
-          <div className="space-y-4">
-            {recientes.slice(0, 10).map((partido) => (
-              <PartidoCard
-                key={partido.id}
-                partido={partido}
-                to={`/partidos/${partido.id}`}
-                variante="resultado"
-                actions={botonDatos(partido.id, partido.rival)}
-              />
+          <div className="space-y-2">
+            {recientesVisibles.map((partido) => (
+              <PartidoCard key={partido.id} partido={partido} to={`/partidos/${partido.id}`} variante="resultado" compacta />
             ))}
+            {recientes.length > 3 && (
+              <button
+                type="button"
+                onClick={() => setMostrarTodosRecientes((v) => !v)}
+                aria-expanded={mostrarTodosRecientes}
+                className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand-700 transition hover:bg-slate-50"
+              >
+                {mostrarTodosRecientes ? 'Ver menos' : `Ver todos (${Math.min(recientes.length, 10)})`}
+              </button>
+            )}
           </div>
         ) : (
           estadoVacio('No hay resultados registrados.')

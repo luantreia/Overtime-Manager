@@ -33,14 +33,14 @@ const TablaGrupo = ({ filas, miEquipoId }: { filas: FilaTabla[]; miEquipoId: str
       <caption className="sr-only">Tabla de posiciones</caption>
       <thead>
         <tr className="border-b border-slate-200 text-left text-slate-500">
-          <th scope="col" className="sticky left-0 z-10 bg-white px-2 py-2 font-medium">Pos</th>
-          <th scope="col" className="sticky left-0 z-10 bg-white px-2 py-2 font-medium">Equipo</th>
+          <th scope="col" className="sticky left-0 z-10 w-10 bg-white px-2 py-2 font-medium">Pos</th>
+          <th scope="col" className="sticky left-10 z-10 bg-white px-2 py-2 font-medium">Equipo</th>
           <th scope="col" className="px-2 py-2 text-right font-medium">PJ</th>
           <th scope="col" className="px-2 py-2 text-right font-medium">PG</th>
-          <th scope="col" className="px-2 py-2 text-right font-medium">PE</th>
-          <th scope="col" className="px-2 py-2 text-right font-medium">PP</th>
+          <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">PE</th>
+          <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">PP</th>
           <th scope="col" className="px-2 py-2 text-right font-medium">Pts</th>
-          <th scope="col" className="px-2 py-2 text-right font-medium">Dif</th>
+          <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">Dif</th>
         </tr>
       </thead>
       <tbody>
@@ -49,19 +49,19 @@ const TablaGrupo = ({ filas, miEquipoId }: { filas: FilaTabla[]; miEquipoId: str
           const fondo = soyEquipo ? 'bg-brand-50 font-semibold text-brand-900' : 'text-slate-700';
           return (
             <tr key={fila._id} className={`border-b border-slate-100 ${fondo}`} aria-current={soyEquipo ? 'true' : undefined}>
-              <td className={`sticky left-0 z-0 px-2 py-2 tabular-nums ${soyEquipo ? 'bg-brand-50' : 'bg-white'}`}>
+              <td className={`sticky left-0 z-0 w-10 px-2 py-2 tabular-nums ${soyEquipo ? 'bg-brand-50' : 'bg-white'}`}>
                 {fila.posicion ?? '—'}
               </td>
-              <td className={`sticky left-0 z-0 max-w-[9rem] truncate px-2 py-2 sm:max-w-none ${soyEquipo ? 'bg-brand-50' : 'bg-white'}`}>
+              <td className={`sticky left-10 z-0 max-w-[9rem] truncate px-2 py-2 sm:max-w-none ${soyEquipo ? 'bg-brand-50' : 'bg-white'}`}>
                 {fila.equipo?.nombre ?? 'Equipo'}
                 {soyEquipo && <span className="ml-2 rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Tu equipo</span>}
               </td>
               <td className="px-2 py-2 text-right tabular-nums">{fila.partidosJugados}</td>
               <td className="px-2 py-2 text-right tabular-nums">{fila.partidosGanados}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{fila.partidosEmpatados}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{fila.partidosPerdidos}</td>
+              <td className="hidden px-2 py-2 text-right tabular-nums sm:table-cell">{fila.partidosEmpatados}</td>
+              <td className="hidden px-2 py-2 text-right tabular-nums sm:table-cell">{fila.partidosPerdidos}</td>
               <td className="px-2 py-2 text-right font-semibold tabular-nums">{fila.puntos}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{fila.diferenciaPuntos > 0 ? `+${fila.diferenciaPuntos}` : fila.diferenciaPuntos}</td>
+              <td className="hidden px-2 py-2 text-right tabular-nums sm:table-cell">{fila.diferenciaPuntos > 0 ? `+${fila.diferenciaPuntos}` : fila.diferenciaPuntos}</td>
             </tr>
           );
         })}
@@ -146,7 +146,7 @@ const TablaPosicionesFase = ({ temporadaId, equipoId, temporadaNombre }: Props) 
               <TablaGrupo key="unico" filas={filas} miEquipoId={datos.miEquipoId} />
             ) : (
               <details key={grupo} open={esMio} className="rounded-lg border border-slate-200">
-                <summary className="cursor-pointer select-none px-3 py-2 text-sm font-semibold text-slate-800">
+                <summary className="block min-h-11 cursor-pointer select-none px-3 py-3 text-sm font-semibold text-slate-800">
                   Grupo {grupo}
                   {esMio && <span className="ml-2 text-xs font-normal text-brand-700">(tu equipo)</span>}
                 </summary>

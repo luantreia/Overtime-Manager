@@ -12,6 +12,8 @@ export interface PartidoCardProps {
   onClick?: () => void;
   /** Ruta de detalle (p. ej. `/partidos/ID`). Hace la tarjeta entera clickeable, igual que `onClick`. */
   to?: string;
+  /** Fila compacta (~72 px) para listas largas: sin escudos ni acciones. Opt-in; por defecto la tarjeta completa. */
+  compacta?: boolean;
 }
 
 const clasesEstado: Record<PartidoEstado, string> = {
@@ -22,7 +24,7 @@ const clasesEstado: Record<PartidoEstado, string> = {
   cancelado: 'bg-red-100 text-red-600',
 };
 
-const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to }: PartidoCardProps) => {
+const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to, compacta = false }: PartidoCardProps) => {
   const navigate = useNavigate();
   // `onClick` tiene prioridad; si no, `to` navega al detalle del partido.
   const alHacerClick = onClick ?? (to ? () => navigate(to) : undefined);
@@ -64,6 +66,43 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to }: Pa
       </div>
     );
   };
+
+  if (compacta) {
+    const nombreLocal = partido.equipoLocal?.nombre || 'Por definir';
+    const nombreVisitante = partido.equipoVisitante?.nombre || partido.rival || 'Por definir';
+    const TagCompacta = alHacerClick ? 'div' : 'article';
+    return (
+      <TagCompacta
+        className={`flex min-h-[72px] items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm transition ${
+          alHacerClick ? 'cursor-pointer hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40' : ''
+        }`}
+        onClick={handleClick}
+        role={alHacerClick ? 'button' : undefined}
+        aria-label={alHacerClick && to ? `Ver partido: ${nombreLocal} contra ${nombreVisitante}` : undefined}
+        tabIndex={alHacerClick ? 0 : undefined}
+        onKeyDown={handleKeyDown}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-muted">
+            {(partido.competencia?.nombre ?? 'Amistoso')} · {fechaTexto}
+          </p>
+          <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+            {nombreLocal} <span className="font-normal text-muted">vs</span> {nombreVisitante}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {mostrarMarcador && (
+            <span className="text-lg font-bold tabular-nums text-slate-900">
+              {partido.marcadorLocal ?? 0}-{partido.marcadorVisitante ?? 0}
+            </span>
+          )}
+          <span className={`inline-flex rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wide ${badge.className}`}>
+            {badge.label}
+          </span>
+        </div>
+      </TagCompacta>
+    );
+  }
 
   // Clickeable → div con rol de botón; si no, <article>. Un <article role="button"> no es válido
   // (axe: aria-allowed-role) y le borra al lector de pantalla la semántica de artículo igual.

@@ -11,7 +11,7 @@ import { SolicitudButton } from '../../../shared/components/SolicitudButton/Soli
 import { extraerYoutubeId } from '../../../shared/utils/youtube';
 import { formatDateTime } from '../../../shared/utils/formatDate';
 import { SeccionEstadisticasSetASet } from './sections/SeccionEstadisticasSetASet';
-import { etiquetaEstadoPartido } from '../../../shared/utils/estadoPartido';
+import { etiquetaEstadoPartido, partidoTieneMarcador } from '../../../shared/utils/estadoPartido';
 
 /** Mensaje para el usuario según el motivo por el que no se pudo cargar el partido. */
 const mensajeErrorPartido = (err: unknown): string => {
@@ -146,6 +146,31 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
 
   return (
     <div className="space-y-4">
+      {/* Hero: lo primero que el jugador busca (cuándo/cómo salió) queda arriba, sin bajar por la lista. */}
+      <div className="rounded-xl bg-slate-50 px-3 py-4 text-center">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">
+          {etiquetaEstadoPartido(partido.estado)}
+        </p>
+        <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <p className="break-words text-sm font-semibold leading-tight text-slate-900">
+            {extractEquipoNombre(partido.equipoLocal, 'Local')}
+          </p>
+          {partidoTieneMarcador(partido.estado) ? (
+            <p className="text-3xl font-bold tabular-nums text-slate-900">
+              {partido.marcadorLocal ?? 0}<span className="px-1 text-muted">-</span>{partido.marcadorVisitante ?? 0}
+            </p>
+          ) : (
+            <p className="text-xl font-bold text-muted">VS</p>
+          )}
+          <p className="break-words text-sm font-semibold leading-tight text-slate-900">
+            {extractEquipoNombre(partido.equipoVisitante, 'Visitante')}
+          </p>
+        </div>
+        <p className="mt-3 text-xs text-slate-600">
+          {partido.fecha ? formatDateTime(partido.fecha) : 'Sin fecha'}
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">Información del partido</h2>
         <SolicitudButton
@@ -161,16 +186,8 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
           <dd>{partido.nombrePartido || 'Sin nombre'}</dd>
         </div>
         <div>
-          <dt className="font-semibold text-slate-700">Fecha y hora</dt>
-          <dd>{partido.fecha ? formatDateTime(partido.fecha) : 'Sin fecha'}</dd>
-        </div>
-        <div>
           <dt className="font-semibold text-slate-700">Ubicación</dt>
           <dd>{partido.ubicacion || 'No especificada'}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-slate-700">Estado</dt>
-          <dd>{etiquetaEstadoPartido(partido.estado)}</dd>
         </div>
         <div>
           <dt className="font-semibold text-slate-700">Modalidad</dt>
@@ -183,12 +200,6 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
         <div>
           <dt className="font-semibold text-slate-700">Competencia</dt>
           <dd>{nombreCompetencia || 'Sin competencia'}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-slate-700">Marcador</dt>
-          <dd>
-            {partido.marcadorLocal ?? 0} - {partido.marcadorVisitante ?? 0}
-          </dd>
         </div>
       </dl>
       {videoUrl && extraerYoutubeId(videoUrl) && (

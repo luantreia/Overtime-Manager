@@ -109,7 +109,25 @@ const obtenerNombreJugador = (
   return 'Jugador';
 };
 
+/** true cuando la pantalla es menor que sm (640px). Se usa para cambiar el gráfico a barras horizontales. */
+const useEsMovil = (): boolean => {
+  const consulta = '(max-width: 639px)';
+  const [movil, setMovil] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(consulta);
+    const alCambiar = () => setMovil(media.matches);
+    alCambiar();
+    media.addEventListener('change', alCambiar);
+    return () => media.removeEventListener('change', alCambiar);
+  }, []);
+  return movil;
+};
+
 const GraficoEstadisticasSet: FC<GraficoEstadisticasSetProps> = ({ setId }) => {
+  const esMovil = useEsMovil();
   const [estadisticas, setEstadisticas] = useState<EstadisticaJugadorSet[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -393,8 +411,13 @@ const GraficoEstadisticasSet: FC<GraficoEstadisticasSetProps> = ({ setId }) => {
           <h4 className="text-sm font-semibold text-slate-700 mb-4">
             Estadísticas por Jugador {escalaLogaritmica && '(Escala Logarítmica)'}
           </h4>
-          <ResponsiveContainer width="100%" height={450}>
-            <BarChart data={datosGrafico} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
+          {/* En móvil: barras horizontales (un jugador por fila, nombre legible). En escritorio: columnas con nombres rotados. */}
+          <ResponsiveContainer width="100%" height={esMovil ? Math.max(260, datosGrafico.length * 56 + 60) : 450}>
+            <BarChart
+              data={datosGrafico}
+              layout={esMovil ? 'vertical' : 'horizontal'}
+              margin={esMovil ? { top: 8, right: 16, left: 8, bottom: 8 } : { top: 20, right: 30, left: 20, bottom: 80 }}
+            >
               {/* Fondos de colores por equipo */}
               <defs>
                 {datosGrafico.map((entry, index) => (
@@ -412,9 +435,29 @@ const GraficoEstadisticasSet: FC<GraficoEstadisticasSetProps> = ({ setId }) => {
               
               <CartesianGrid strokeDasharray="3 3" />
               
-              {/* Eje X con fondo de color por equipo */}
-              <XAxis 
-                dataKey="nombre" 
+              {esMovil ? (
+                <XAxis
+                  type="number"
+                  scale={escalaLogaritmica ? 'log' : 'linear'}
+                  domain={escalaLogaritmica ? [0.1, 'auto'] : [0, 'auto']}
+                  allowDataOverflow={false}
+                  tick={{ fontSize: 11, fill: '#374151' }}
+                  tickFormatter={(value) => (escalaLogaritmica && value < 1 ? '0' : Math.round(value).toString())}
+                />
+              ) : null}
+              {esMovil ? (
+                <YAxis
+                  type="category"
+                  dataKey="nombre"
+                  width={92}
+                  interval={0}
+                  tick={{ fontSize: 11, fill: '#374151' }}
+                />
+              ) : null}
+
+              {/* Eje X con fondo de color por equipo (escritorio) */}
+              {!esMovil && <XAxis
+                dataKey="nombre"
                 angle={-45} 
                 textAnchor="end" 
                 height={100}
@@ -446,10 +489,10 @@ const GraficoEstadisticasSet: FC<GraficoEstadisticasSetProps> = ({ setId }) => {
                     </g>
                   );
                 }}
-              />
-              
-              {/* Eje Y con escala logarítmica opcional */}
-              <YAxis 
+              />}
+
+              {/* Eje Y con escala logarítmica opcional (escritorio) */}
+              {!esMovil && <YAxis
                 scale={escalaLogaritmica ? 'log' : 'linear'}
                 domain={escalaLogaritmica ? [0.1, 'auto'] : [0, 'auto']}
                 allowDataOverflow={false}
@@ -466,8 +509,8 @@ const GraficoEstadisticasSet: FC<GraficoEstadisticasSetProps> = ({ setId }) => {
                   position: 'insideLeft',
                   style: { fontSize: 12, fill: '#6b7280' }
                 }}
-              />
-              
+              />}
+
               <Tooltip 
                 content={<CustomTooltip />}
                 cursor={{ fill: 'rgba(0, 0, 0, 0.1)' }}

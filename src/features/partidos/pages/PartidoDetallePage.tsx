@@ -12,12 +12,12 @@ const PartidoDetallePage = () => {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <nav aria-label="Navegación del partido">
-        <Link to="/partidos" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+        <Link to="/partidos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Volver a partidos
         </Link>
       </nav>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6">
         <InformacionPartido partidoId={id ?? null} />
       </div>
     </div>
