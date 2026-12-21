@@ -31,7 +31,8 @@ const mapEquipo = (equipo: BackendEquipo): Equipo => ({
 });
 
 export const getEquiposDelUsuario = async (): Promise<Equipo[]> => {
-  const equipos = await authFetch<BackendEquipo[]>('/equipos');
+  // /equipos/admin: sólo los equipos que esta cuenta administra (`/equipos` lista todos y pagina).
+  const equipos = await authFetch<BackendEquipo[]>('/equipos/admin');
   return equipos.map(mapEquipo);
 };
 
