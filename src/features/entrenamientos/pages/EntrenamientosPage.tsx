@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import EntrenamientoRespuestaCard from '../components/EntrenamientoRespuestaCard';
 import { getMisEntrenamientos, type MiEntrenamiento } from '../services/entrenamientoService';
-import { useEquipo, TODOS_LOS_EQUIPOS } from '../../../app/providers/EquipoContext';
-import { Select } from '../../../shared/components/ui';
+import { useEquipo } from '../../../app/providers/EquipoContext';
 
 // Ventana de "pasados" que se muestra por defecto. Lo viejo queda detrás de "Ver todos".
 const DIAS_PASADOS_VISIBLES = 30;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 const EntrenamientosPage = () => {
-  const { equipos, equipoSeleccionado, modoTodos, seleccionarEquipo, seleccionarTodos } = useEquipo();
+  const { equipoSeleccionado, modoTodos } = useEquipo();
   const [items, setItems] = useState<MiEntrenamiento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,31 +47,18 @@ const EntrenamientosPage = () => {
   // Por defecto: sólo los últimos 30 días. "Ver todos" muestra también los anteriores.
   const pasadosVisibles = verHistorial ? [...pasadosRecientes, ...pasadosAntiguos] : pasadosRecientes;
 
-  const handleCambiarEquipo = (valor: string) => {
-    if (valor === TODOS_LOS_EQUIPOS) {
-      seleccionarTodos();
-      return;
-    }
-    seleccionarEquipo(valor);
-  };
-
   return (
     <div className="space-y-8">
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Entrenamientos</h1>
         <p className="text-sm text-slate-500">Avisale a tu DT si vas, y mirá cómo te marcaron la asistencia.</p>
-        {equipos.length >= 2 ? (
-          <Select
-            id="entrenamientos-equipo"
-            label="Equipo"
-            value={modoTodos ? TODOS_LOS_EQUIPOS : equipoSeleccionado?.id ?? ''}
-            onChange={(e) => handleCambiarEquipo(e.target.value)}
-            options={[
-              { value: TODOS_LOS_EQUIPOS, label: 'Todos mis equipos' },
-              ...equipos.map((eq) => ({ value: eq.id, label: eq.nombre })),
-            ]}
-          />
-        ) : null}
+        <p className="text-sm text-slate-500">
+          {modoTodos
+            ? 'Mostrando los entrenamientos de todos tus equipos.'
+            : equipoSeleccionado
+              ? `Entrenamientos de ${equipoSeleccionado.nombre}.`
+              : null}
+        </p>
       </header>
       {loading ? (
         <div className="space-y-3">

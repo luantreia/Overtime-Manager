@@ -1,7 +1,6 @@
 import EquipoCard from '../../../shared/components/EquipoCard/EquipoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
-import TeamSelector from '../components/TeamSelector';
 
 const EquipoPage = () => {
   const { jugadorSeleccionado } = useJugador();
@@ -20,8 +19,9 @@ const EquipoPage = () => {
     <div className="space-y-8">
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Equipos del jugador</h1>
-        <p className="text-sm text-slate-500">Equipos y contratos de {jugadorSeleccionado.nombre}.</p>
-        <TeamSelector />
+        <p className="text-sm text-slate-500">
+          Equipos y contratos de {jugadorSeleccionado.nombre}. Para cambiar de equipo, usá la barra de arriba.
+        </p>
       </header>
 
       {loading ? (

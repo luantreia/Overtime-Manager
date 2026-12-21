@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../providers/AuthContext';
-import PlayerSelector from '../../features/jugadores/components/PlayerSelector';
+import ContextoJugador from './ContextoJugador';
 import { usePendientesDelJugador } from '../hooks/usePendientesDelJugador';
 
 // Escritorio: estos links van en la barra superior. En móvil no hay menú aparte: todo está en
@@ -58,7 +58,6 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <PlayerSelector />
           {isAuthenticated ? (
             <button
               type="button"
@@ -75,15 +74,17 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Móvil: el jugador activo siempre visible, para no operar sobre la persona equivocada.
-          El cambio de jugador se hace desde acá; el resto de la navegación está en la barra inferior. */}
-      <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2 lg:hidden">
-        <PlayerSelector />
-        {isAuthenticated ? null : (
-          <NavLink to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700">
-            Iniciar sesión
-          </NavLink>
-        )}
+      {/* Contexto fijo en todos los anchos: jugador y equipo activos, para no operar sobre la
+          persona o el equipo equivocados. En móvil el login queda acá, porque en escritorio está arriba. */}
+      <div className="border-t border-slate-100 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+          <ContextoJugador />
+          {isAuthenticated ? null : (
+            <NavLink to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700 lg:hidden">
+              Iniciar sesión
+            </NavLink>
+          )}
+        </div>
       </div>
     </header>
   );
