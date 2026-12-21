@@ -94,7 +94,9 @@ const DashboardPage = () => {
         if (!fecha || Number.isNaN(fecha.getTime())) return false;
         const fechaSinHora = new Date(fecha);
         fechaSinHora.setHours(0, 0, 0, 0);
-        return fechaSinHora.getTime() >= hoy.getTime() && p.estado !== 'cancelado' && p.estado !== 'suspendido';
+        if (p.estado === 'finalizado' || p.estado === 'cancelado' || p.estado === 'suspendido') return false;
+        if (p.estado === 'programado' || p.estado === 'en_juego') return true;
+        return fechaSinHora.getTime() >= hoy.getTime();
       };
       const porEquipo: Record<string, PartidoMapeado[]> = {};
       equipos.forEach((eq, indice) => {

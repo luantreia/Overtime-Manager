@@ -66,8 +66,17 @@ const PartidosPage = () => {
       const pasados: PartidoMapeado[] = [];
 
       partidosMap.forEach((partido) => {
+        // El estado manda: un partido cerrado nunca aparece en próximos, sin importar la fecha.
+        if (partido.estado === 'finalizado' || partido.estado === 'cancelado' || partido.estado === 'suspendido') {
+          pasados.push(partido);
+          return;
+        }
+        if (partido.estado === 'programado' || partido.estado === 'en_juego') {
+          futuros.push(partido);
+          return;
+        }
         const instante = new Date(partido.fechaISO);
-        // Fecha inválida: se muestra en próximos para no esconderlo.
+        // Estado desconocido y fecha inválida: se muestra en próximos para no esconderlo.
         if (Number.isNaN(instante.getTime())) {
           futuros.push(partido);
           return;

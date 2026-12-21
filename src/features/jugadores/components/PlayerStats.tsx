@@ -20,7 +20,7 @@ const PlayerStats: React.FC<Props> = ({ estadisticas = [] }) => {
         <p className="text-sm text-slate-500">No hay datos de estadísticas disponibles.</p>
       ) : (
         <div style={{ width: '100%', height: 200 }}>
-          <ResponsiveContainer>
+          <ResponsiveContainer width="100%" height={200} minWidth={0}>
             <LineChart data={chartData}>
               <XAxis dataKey="name" />
               <YAxis />

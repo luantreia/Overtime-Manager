@@ -122,6 +122,7 @@ const PerfilPage = () => {
                 id="passwordActual"
                 label="Contraseña actual"
                 type="password"
+                autoComplete="current-password"
                 value={passwordActual}
                 onChange={(event) => setPasswordActual((event.target as HTMLInputElement).value)}
                 required
@@ -131,6 +132,7 @@ const PerfilPage = () => {
                 id="passwordNueva"
                 label="Nueva contraseña"
                 type="password"
+                autoComplete="new-password"
                 value={passwordNueva}
                 onChange={(event) => setPasswordNueva((event.target as HTMLInputElement).value)}
                 required

@@ -8,6 +8,16 @@ const GENERO_OPCIONES = [
   { value: 'otro', label: 'Otro' },
 ];
 
+/** Convierte una fecha ISO (p. ej. 2026-01-31T00:00:00.000Z) a YYYY-MM-DD sin correr el día. */
+const aFechaInput = (valor?: string | null): string => {
+  if (!valor) return '';
+  const coincide = /^(\d{4}-\d{2}-\d{2})/.exec(valor);
+  if (coincide) return coincide[1];
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return '';
+  return fecha.toISOString().slice(0, 10);
+};
+
 interface Props {
   jugador: Jugador;
   onSave?: (data: Partial<Jugador>) => Promise<void>;
@@ -18,7 +28,7 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
   const [form, setForm] = useState({
     nombre: jugador.nombre ?? '',
     alias: jugador.alias ?? '',
-    fechaNacimiento: jugador.fechaNacimiento ?? '',
+    fechaNacimiento: aFechaInput(jugador.fechaNacimiento),
     genero: jugador.genero ?? 'otro',
     foto: jugador.foto ?? '',
     nacionalidad: jugador.nacionalidad ?? '',
