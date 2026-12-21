@@ -132,7 +132,7 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
         <button
           type="button"
           onClick={() => setReintento((n) => n + 1)}
-          className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+          className="rounded-lg bg-brand-600 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-white hover:bg-brand-700"
         >
           Reintentar
         </button>
@@ -224,7 +224,7 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
             <button
               type="button"
               onClick={() => setReintentoSets((n) => n + 1)}
-              className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+              className="rounded-lg bg-brand-600 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-white hover:bg-brand-700"
             >
               Reintentar
             </button>

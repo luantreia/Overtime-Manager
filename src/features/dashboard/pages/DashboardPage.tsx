@@ -192,7 +192,7 @@ const DashboardPage = () => {
     <button
       type="button"
       onClick={() => void cargar()}
-      className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+      className="rounded-lg bg-rose-700 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-white hover:bg-rose-800"
     >
       Reintentar
     </button>
