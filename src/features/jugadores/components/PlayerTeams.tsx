@@ -71,7 +71,7 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
       addToast({
         type: 'success',
         title: 'Baja solicitada',
-        message: 'Tu DT tiene que aprobarla. Hasta entonces seguís figurando en el equipo.',
+        message: 'Un administrador del equipo tiene que aprobarla. Hasta entonces seguís figurando en el equipo.',
       });
       setParaDejar(null);
       setMotivo('');
@@ -147,7 +147,7 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
       >
         <div className="space-y-4 text-sm text-slate-700">
           <p>
-            Tu DT tiene que aprobar la baja. Hasta que se apruebe, seguís figurando en el equipo.
+            Un administrador del equipo tiene que aprobarla. Hasta que se apruebe, seguís figurando en el equipo.
           </p>
           <div>
             <label htmlFor="motivo-baja" className="mb-1 block font-medium text-slate-800">

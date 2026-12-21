@@ -2,6 +2,8 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../providers/AuthContext';
 import ContextoJugador from './ContextoJugador';
 import { usePendientesDelJugador } from '../hooks/usePendientesDelJugador';
+import CampanaAvisos from '../../features/avisos/components/CampanaAvisos';
+import AvisoEnVivo from '../../features/avisos/components/AvisoEnVivo';
 
 // Escritorio: estos links van en la barra superior. En móvil no hay menú aparte: todo está en
 // la barra inferior (MobileTabBar), que también tiene "Más" con el resto de los destinos.
@@ -31,6 +33,7 @@ export default function Navbar() {
 
   return (
     <header className="border-b border-slate-200 bg-white/70 backdrop-blur">
+      <AvisoEnVivo />
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 font-bold text-white shadow shadow-brand-500/40">
@@ -58,6 +61,7 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
+          {isAuthenticated ? <CampanaAvisos /> : null}
           {isAuthenticated ? (
             <button
               type="button"
@@ -79,7 +83,12 @@ export default function Navbar() {
       <div className="border-t border-slate-100 px-4 py-2 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <ContextoJugador />
-          {isAuthenticated ? null : (
+          {/* Móvil: la campana va en esta fila (visible sin abrir "Más"); en escritorio está arriba. */}
+          {isAuthenticated ? (
+            <div className="lg:hidden">
+              <CampanaAvisos />
+            </div>
+          ) : (
             <NavLink to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700 lg:hidden">
               Iniciar sesión
             </NavLink>
