@@ -266,8 +266,12 @@ export const getPartidos = async ({ equipoId, estado, competenciaId }: PartidoQu
   const estadoBackend = estado ? mapEstadoPartidoToBackend(estado) : undefined;
   if (estadoBackend) params.set('estado', estadoBackend);
   if (competenciaId) params.set('competencia', competenciaId);
+  // El backend pagina (default 20, tope 1000) y responde `{ items, total, ... }`. Antes se
+  // trataba la respuesta como array y la pantalla de partidos quedaba vacía.
+  params.set('limit', '1000');
 
-  const partidos = await authFetch<BackendPartido[]>(`/partidos?${params.toString()}`);
+  const res = await authFetch<BackendPartido[] | { items: BackendPartido[] }>(`/partidos?${params.toString()}`);
+  const partidos = Array.isArray(res) ? res : res?.items ?? [];
   return partidos.map((partido) => mapPartido(partido, equipoId));
 };
 
