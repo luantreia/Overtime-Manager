@@ -3,6 +3,8 @@
 import React from 'react';
 import type { NotificacionesRowProps } from '../types/notificacionesTypes';
 import { AprobarButton } from './AprobarButton';
+import { motivoId, usePuedeResolver } from './usePuedeResolver';
+import { useAuth } from '../../../../app/providers/AuthContext';
 import { ResumenSolicitud, esCampoTecnico, humanizar, valorLegible } from './ResumenSolicitud';
 import { SeleccionContrato, SeleccionLote } from './SeleccionAprobacion';
 
@@ -103,12 +105,27 @@ export const EstadoSolicitud: React.FC<{ solicitud: Solicitud }> = ({ solicitud 
   }
 };
 
-type AccionesProps = Pick<NotificacionesRowProps, 'solicitud' | 'rechazoEdit' | 'setRechazoEdit' | 'accionando' | 'onAprobar' | 'onRechazar' | 'onEditar' | 'canApprove'>;
+type AccionesProps = Pick<NotificacionesRowProps, 'solicitud' | 'rechazoEdit' | 'setRechazoEdit' | 'accionando' | 'onAprobar' | 'onRechazar' | 'onEditar' | 'canApprove'> & {
+  onCancelar?: () => void;
+};
 
-/** Aprobar / editar / rechazar (con motivo en línea). */
-export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoEdit, setRechazoEdit, accionando, onAprobar, onRechazar, onEditar, canApprove }) => {
+/**
+ * Aprobar / rechazar / editar / cancelar. Aprobar y Rechazar usan el mismo permiso por fila
+ * (una sola consulta a /aprobadores). Si no puede resolver, Rechazar se ve deshabilitado con el
+ * motivo enlazado. "Cancelar solicitud" es la acción del creador sobre una pendiente.
+ */
+export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoEdit, setRechazoEdit, accionando, onAprobar, onRechazar, onEditar, canApprove, onCancelar }) => {
   const isRechazando = rechazoEdit?.id === solicitud._id;
   const isAccionando = accionando === solicitud._id;
+  const permiso = usePuedeResolver(solicitud);
+  const { user } = useAuth();
+
+  const creador = typeof solicitud.creadoPor === 'string' ? solicitud.creadoPor : solicitud.creadoPor?._id;
+  const esCreador = Boolean(user?.id) && creador === user?.id;
+  const puedeCancelar = Boolean(onCancelar) && esCreador && solicitud.estado === 'pendiente';
+  const puedeResolver = permiso.puede === true;
+  const motivoVisible = canApprove !== false && solicitud.estado === 'pendiente' && permiso.puede === false && permiso.motivo;
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Botón Aprobar - oculto sólo si canApprove es false */}
@@ -117,7 +134,14 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
           solicitud={solicitud}
           accionando={accionando}
           onAprobar={onAprobar}
+          permiso={permiso}
         />
+      )}
+
+      {motivoVisible && (
+        <span id={motivoId(solicitud._id)} className="max-w-[16rem] text-2xs leading-snug text-slate-500">
+          {permiso.motivo}
+        </span>
       )}
 
       {/* Botón Editar */}
@@ -143,7 +167,7 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
                 className="w-32 rounded border border-slate-300 px-2 py-1 text-xs"
               />
               <button
-                disabled={isAccionando || !rechazoEdit?.motivo?.trim()}
+                disabled={isAccionando || !puedeResolver || !rechazoEdit?.motivo?.trim()}
                 onClick={onRechazar}
                 className="rounded bg-rose-600 px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300"
               >
@@ -159,7 +183,8 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
           ) : (
             // Botón de rechazo inicial
             <button
-              disabled={isAccionando || solicitud.estado !== 'pendiente'}
+              disabled={isAccionando || solicitud.estado !== 'pendiente' || !puedeResolver}
+              aria-describedby={motivoVisible ? motivoId(solicitud._id) : undefined}
               onClick={() => setRechazoEdit({ id: solicitud._id, motivo: '' })}
               className="rounded bg-rose-600 px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-rose-300"
             >
@@ -167,6 +192,18 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
             </button>
           )}
         </>
+      )}
+
+      {/* Cancelar: el creador retira su propia solicitud pendiente (el backend lo permite sólo a él). */}
+      {puedeCancelar && (
+        <button
+          type="button"
+          disabled={isAccionando}
+          onClick={onCancelar}
+          className="rounded border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Cancelar solicitud
+        </button>
       )}
     </div>
   );

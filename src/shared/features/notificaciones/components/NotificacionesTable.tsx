@@ -21,6 +21,7 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
   onAprobar,
   onRechazar,
   onEditar,
+  onCancelar,
   canApprove,
   selectedIds,
   onToggleSelect,
@@ -100,6 +101,7 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
                 onAprobar={() => onAprobar(s)}
                 onRechazar={() => onRechazar(s)}
                 onEditar={() => onEditar(s)}
+                onCancelar={onCancelar ? () => onCancelar(s) : undefined}
                 canApprove={canApprove}
               />
             ),

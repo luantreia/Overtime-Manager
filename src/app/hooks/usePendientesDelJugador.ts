@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../providers/AuthContext';
 import { useJugador } from '../providers/JugadorContext';
-import { getSolicitudesEdicion } from '../../shared/features/solicitudes';
+import { contarPendientesBandeja } from '../../shared/features/notificaciones/bandeja';
 
 const INTERVALO_MS = 30000;
 
@@ -20,18 +20,11 @@ let intervalo: number | null = null;
 let jugadorActivo: string | null = null;
 let ultimoValor = 0;
 
-const contar = async (jugadorId: string): Promise<number> => {
+// Mismo filtro que la página de Notificaciones (tipos y scope «aprobables», que dependen del
+// usuario y no de la ficha): así el número del badge coincide con lo que se ve al entrar.
+const contar = async (_jugadorId: string): Promise<number> => {
   try {
-    const resp = await getSolicitudesEdicion({ estado: 'pendiente' });
-    return (resp.solicitudes || []).filter((s) => {
-      const dp = (s?.datosPropuestos ?? {}) as Record<string, unknown>;
-      return (
-        s?.entidad === jugadorId ||
-        dp.jugadorId === jugadorId ||
-        dp.jugador === jugadorId ||
-        JSON.stringify(dp).includes(jugadorId)
-      );
-    }).length;
+    return await contarPendientesBandeja();
   } catch {
     return 0;
   }

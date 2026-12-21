@@ -78,6 +78,8 @@ export interface AprobarButtonProps {
   solicitud: ISolicitudEdicion;
   accionando: string | null;
   onAprobar: () => void;
+  /** Permiso por fila, resuelto con usePuedeResolver en AccionesSolicitud. */
+  permiso: import('../components/usePuedeResolver').PermisoResolver;
   disabled?: boolean;
 }
 
@@ -123,6 +125,7 @@ export interface NotificacionesTableProps {
   onAprobar: (s: ISolicitudEdicion) => void;
   onRechazar: (s: ISolicitudEdicion) => void;
   onEditar: (s: ISolicitudEdicion) => void;
+  onCancelar?: (s: ISolicitudEdicion) => void;
   canApprove?: boolean;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;

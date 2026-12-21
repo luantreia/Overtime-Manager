@@ -54,7 +54,7 @@ const EquipoPage = () => {
     <div className="space-y-8">
       <header>
         <h1 className="text-2xl font-semibold text-slate-900">Equipos del jugador</h1>
-        <p className="mt-1 text-sm text-slate-500">Lista de equipos y contratos asociados al jugador seleccionado.</p>
+        <p className="mt-1 text-sm text-slate-500">Equipos y contratos de {jugadorSeleccionado.nombre}.</p>
       </header>
 
       {loading ? (

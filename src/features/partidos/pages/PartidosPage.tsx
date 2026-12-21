@@ -149,7 +149,7 @@ const PartidosPage = () => {
     <div className="space-y-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Partidos</h1>
-        <p className="text-sm text-slate-500">Programación y resultados relacionados al jugador.</p>
+        <p className="text-sm text-slate-500">Partidos de {jugadorSeleccionado.nombre}</p>
       </header>
 
       <ModalInformacionPartido

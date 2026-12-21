@@ -1,15 +1,17 @@
-// Botón de aprobar con verificación de permisos
+// Botón de aprobar. El permiso lo resuelve la fila (usePuedeResolver) y lo recibe por prop,
+// así Aprobar y Rechazar no piden /aprobadores dos veces.
 
-import React, { useEffect, useState } from 'react';
-import { getSolicitudAprobadores } from '../../solicitudes/services/solicitudesEdicionService';
+import React from 'react';
 import { useToast } from '../../../components/Toast/ToastProvider';
 import type { ISolicitudEdicion } from '../../solicitudes/types/solicitudesEdicion';
 import { useHaySeleccion } from './SeleccionAprobacion';
+import { motivoId, type PermisoResolver } from './usePuedeResolver';
 
 interface AprobarButtonProps {
   solicitud: ISolicitudEdicion;
   accionando: string | null;
   onAprobar: () => void;
+  permiso: PermisoResolver;
   disabled?: boolean;
 }
 
@@ -17,78 +19,42 @@ export const AprobarButton: React.FC<AprobarButtonProps> = ({
   solicitud,
   accionando,
   onAprobar,
+  permiso,
   disabled = false,
 }) => {
   const { addToast } = useToast();
-  const [puedeAprobar, setPodeAprobar] = useState<boolean | null>(null);
-  const [loadingAprobadores, setLoadingAprobadores] = useState(false);
-  // Por qué no se puede aprobar, en palabras (lo arma el backend: quién sí puede, o que ya se resolvió).
-  const [motivo, setMotivo] = useState<string | null>(null);
   const haySeleccion = useHaySeleccion(solicitud._id);
-
-  // Verificar si el usuario puede aprobar esta solicitud
-  useEffect(() => {
-    // Si no está pendiente, no puede aprobar
-    if (solicitud.estado !== 'pendiente') {
-      setPodeAprobar(false);
-      return;
-    }
-
-    let mounted = true;
-
-    const cargar = async () => {
-      setLoadingAprobadores(true);
-      try {
-        const res = await getSolicitudAprobadores(solicitud._id);
-        if (mounted) {
-          setPodeAprobar(res.puedeAprobar);
-          setMotivo((res as { motivo?: string | null }).motivo ?? null);
-        }
-      } catch {
-        if (mounted) setPodeAprobar(false);
-      } finally {
-        if (mounted) setLoadingAprobadores(false);
-      }
-    };
-
-    void cargar();
-
-    return () => { mounted = false; };
-  }, [solicitud._id, solicitud.estado]);
+  const { puede, motivo, cargando } = permiso;
 
   const handleClick = () => {
-    if (puedeAprobar === false) {
+    if (puede === false) {
       addToast({
         type: 'info',
         title: 'No autorizado',
-        message: motivo ?? 'No estás habilitado para aprobar esta solicitud.'
+        message: motivo ?? 'No estás habilitado para aprobar esta solicitud.',
       });
       return;
     }
     onAprobar();
   };
 
-  const isDisabled = disabled || accionando === solicitud._id || solicitud.estado !== 'pendiente' || loadingAprobadores;
+  const isDisabled = disabled || accionando === solicitud._id || solicitud.estado !== 'pendiente' || cargando;
+  const sinPermiso = puede === false && solicitud.estado === 'pendiente';
 
   return (
-    <span className="inline-flex flex-col items-start gap-0.5">
     <button
       disabled={isDisabled}
       onClick={handleClick}
-      aria-describedby={puedeAprobar === false && motivo ? `motivo-${solicitud._id}` : undefined}
+      aria-describedby={sinPermiso && motivo ? motivoId(solicitud._id) : undefined}
       className={`rounded px-3 py-1 text-xs font-semibold text-white transition-colors ${
-        puedeAprobar === false
+        sinPermiso
           ? 'bg-slate-400 cursor-not-allowed'
           : 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300'
       }`}
-      title={puedeAprobar === false ? motivo ?? 'No podés aprobar esta solicitud' : 'Aprobar solicitud'}
+      title={sinPermiso ? motivo ?? 'No podés aprobar esta solicitud' : 'Aprobar solicitud'}
     >
-      {loadingAprobadores ? '...' : haySeleccion ? 'Aprobar selección' : 'Aprobar'}
+      {cargando ? '...' : haySeleccion ? 'Aprobar selección' : 'Aprobar'}
     </button>
-    {puedeAprobar === false && motivo ? (
-      <span id={`motivo-${solicitud._id}`} className="max-w-[16rem] text-2xs leading-snug text-slate-500">{motivo}</span>
-    ) : null}
-    </span>
   );
 };
 

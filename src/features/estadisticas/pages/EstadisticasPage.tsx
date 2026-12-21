@@ -96,7 +96,7 @@ const EstadisticasPage = () => {
   return (
     <div className="space-y-10">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-slate-900">Estadísticas del jugador</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">Estadísticas de {jugadorSeleccionado?.nombre ?? 'jugador'}</h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">Resumen de rendimiento y métricas del jugador seleccionado.</p>
           <button

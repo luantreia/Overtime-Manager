@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getSolicitudesEdicion, actualizarSolicitudEdicion } from '../../solicitudes/services/solicitudesEdicionService';
+import { getSolicitudesEdicion, actualizarSolicitudEdicion, cancelarSolicitudEdicion } from '../../solicitudes/services/solicitudesEdicionService';
 import { useToast } from '../../../components/Toast/ToastProvider';
 import SolicitudEditModalSimple from '../../solicitudes/components/SolicitudEditModalSimple';
 import type { ISolicitudEdicion, ISolicitudFiltros, SolicitudEdicionEstado } from '../../solicitudes/types/solicitudesEdicion';
@@ -223,6 +223,21 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
     }
   };
 
+  // El creador cancela su propia solicitud pendiente. Pide confirmación porque no tiene vuelta atrás.
+  const manejarCancelar = async (s: ISolicitudEdicion) => {
+    if (!window.confirm('¿Cancelar esta solicitud? No se puede deshacer.')) return;
+    try {
+      setAccionando(s._id);
+      await cancelarSolicitudEdicion(s._id);
+      setSolicitudes((prev) => prev.map((x) => (x._id === s._id ? { ...x, estado: 'cancelado' } : x)));
+      addToast({ type: 'success', title: 'Solicitud cancelada' });
+    } catch (e: any) {
+      addToast({ type: 'error', title: 'Error al cancelar', message: e?.message });
+    } finally {
+      setAccionando(null);
+    }
+  };
+
   const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -362,6 +377,7 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
               onAprobar={manejarAprobar}
               onRechazar={manejarRechazar}
               onEditar={handleOpenEditar}
+              onCancelar={manejarCancelar}
               canApprove={canApprove}
               selectedIds={selectedIds}
               onToggleSelect={handleToggleSelect}

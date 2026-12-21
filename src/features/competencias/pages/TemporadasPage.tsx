@@ -83,7 +83,7 @@ const TemporadasPage = () => {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Temporadas</h1>
         <p className="text-sm text-slate-500">
-          Visualizá las temporadas en las que participás con tus equipos.
+          Temporadas en las que participa {jugadorSeleccionado.nombre} con sus equipos.
         </p>
       </header>
 

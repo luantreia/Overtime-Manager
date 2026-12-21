@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../providers/AuthContext';
 import PlayerSelector from '../../features/jugadores/components/PlayerSelector';
 import { usePendientesDelJugador } from '../hooks/usePendientesDelJugador';
@@ -18,8 +18,14 @@ const links = [
 ];
 
 export default function Navbar() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const cerrarSesion = () => {
+    setOpen(false);
+    logout();
+    navigate('/login');
+  };
   const pendientes = usePendientesDelJugador();
   // feature flags removed
 
@@ -56,7 +62,15 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-3 lg:flex">
           <PlayerSelector />
-          {!isAuthenticated && (
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={cerrarSesion}
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              Cerrar sesión
+            </button>
+          ) : (
             <NavLink to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700">
               Iniciar sesión
             </NavLink>
