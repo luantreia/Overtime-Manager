@@ -190,7 +190,7 @@ const PartidosPage = () => {
         ) : proximos.length ? (
           <div className="space-y-4">
             {proximos.map((partido) => (
-              <PartidoCard key={partido.id} partido={partido} actions={botonDatos(partido.id, partido.rival)} />
+              <PartidoCard key={partido.id} partido={partido} to={`/partidos/${partido.id}`} actions={botonDatos(partido.id, partido.rival)} />
             ))}
           </div>
         ) : (
@@ -217,6 +217,7 @@ const PartidosPage = () => {
               <PartidoCard
                 key={partido.id}
                 partido={partido}
+                to={`/partidos/${partido.id}`}
                 variante="resultado"
                 actions={botonDatos(partido.id, partido.rival)}
               />

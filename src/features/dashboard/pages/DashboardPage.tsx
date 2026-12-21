@@ -267,7 +267,7 @@ const DashboardPage = () => {
                 Equipo: <span className="font-semibold text-slate-800">{nombreEquipoProximo}</span>
               </p>
             ) : null}
-            <PartidoCard partido={proximoPartido} variante="proximo" />
+            <PartidoCard partido={proximoPartido} variante="proximo" to={`/partidos/${proximoPartido.id}`} />
           </div>
         ) : !error ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-500">
@@ -290,7 +290,7 @@ const DashboardPage = () => {
             <h2 className="text-lg font-semibold text-slate-900">Último resultado</h2>
             <Link to="/partidos" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Ver partidos →</Link>
           </div>
-          <PartidoCard partido={ultimoResultado} variante="resultado" />
+          <PartidoCard partido={ultimoResultado} variante="resultado" to={`/partidos/${ultimoResultado.id}`} />
         </section>
       ) : null}
 

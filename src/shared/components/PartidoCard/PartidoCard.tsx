@@ -1,4 +1,5 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Partido } from '../../../types';
 import type { PartidoEstado } from '../../types/modelos.generado';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
@@ -9,6 +10,8 @@ export interface PartidoCardProps {
   variante?: 'proximo' | 'resultado';
   actions?: ReactNode;
   onClick?: () => void;
+  /** Ruta de detalle (p. ej. `/partidos/ID`). Hace la tarjeta entera clickeable, igual que `onClick`. */
+  to?: string;
 }
 
 const clasesEstado: Record<PartidoEstado, string> = {
@@ -19,7 +22,11 @@ const clasesEstado: Record<PartidoEstado, string> = {
   cancelado: 'bg-red-100 text-red-600',
 };
 
-const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: PartidoCardProps) => {
+const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to }: PartidoCardProps) => {
+  const navigate = useNavigate();
+  // `onClick` tiene prioridad; si no, `to` navega al detalle del partido.
+  const alHacerClick = onClick ?? (to ? () => navigate(to) : undefined);
+
   const fechaTexto = partido.fecha && partido.hora
     ? formatDateTime(`${partido.fecha}T${partido.hora}`)
     : partido.fecha
@@ -30,11 +37,20 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: Partid
   const badge = { label: etiquetaEstadoPartido(estado), className: clasesEstado[estado] };
   const mostrarMarcador = partidoTieneMarcador(estado);
 
+  // Los botones de acción (p. ej. "Datos") tienen su propio clic: la tarjeta no debe dispararse también.
+  const venDeAcciones = (target: EventTarget) =>
+    target instanceof HTMLElement && target.closest('[data-partido-acciones]') !== null;
+
+  const handleClick = (event: MouseEvent<HTMLElement>) => {
+    if (!alHacerClick || venDeAcciones(event.target)) return;
+    alHacerClick();
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!onClick) return;
+    if (!alHacerClick || venDeAcciones(event.target)) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onClick();
+      alHacerClick();
     }
   };
 
@@ -51,15 +67,16 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: Partid
 
   // Clickeable → div con rol de botón; si no, <article>. Un <article role="button"> no es válido
   // (axe: aria-allowed-role) y le borra al lector de pantalla la semántica de artículo igual.
-  const Tag = onClick ? 'div' : 'article';
+  const Tag = alHacerClick ? 'div' : 'article';
   return (
     <Tag
       className={`flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm transition overflow-hidden ${
-        onClick ? 'cursor-pointer hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40' : ''
+        alHacerClick ? 'cursor-pointer hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40' : ''
       }`}
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
+      onClick={handleClick}
+      role={alHacerClick ? 'button' : undefined}
+      aria-label={alHacerClick && to ? `Ver partido: ${partido.equipoLocal?.nombre ?? 'Local'} contra ${partido.equipoVisitante?.nombre ?? partido.rival ?? 'Visitante'}` : undefined}
+      tabIndex={alHacerClick ? 0 : undefined}
       onKeyDown={handleKeyDown}
     >
       {/* Header: Competencia + Fecha + Estado */}
@@ -116,7 +133,11 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: Partid
 
       {/* Footer: Actions */}
       {actions && (
-        <div className="border-t border-slate-100 bg-slate-50/30 px-4 py-3 flex justify-center sm:justify-end gap-2">
+        // Los botones de la tarjeta no deben disparar también el clic de la tarjeta.
+        <div
+          data-partido-acciones
+          className="border-t border-slate-100 bg-slate-50/30 px-4 py-3 flex justify-center sm:justify-end gap-2"
+        >
           {actions}
         </div>
       )}
