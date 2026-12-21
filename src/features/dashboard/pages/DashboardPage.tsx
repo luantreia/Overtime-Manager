@@ -13,7 +13,7 @@ import EntrenamientoRespuestaCard from '../../entrenamientos/components/Entrenam
 import { getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
 
 const DashboardPage = () => {
-  const { jugadorSeleccionado, loading: loadingJugador } = useJugador();
+  const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
   const [proximoPartido, setProximoPartido] = useState<Partido | null>(null);
   const [resumen, setResumen] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,10 +100,21 @@ const DashboardPage = () => {
   if (!jugadorSeleccionado) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center">
-        <h2 className="text-lg font-semibold text-slate-900">Seleccioná un jugador</h2>
-        <p className="mt-2 text-sm text-slate-500">
-          Elegí un jugador desde el selector superior para ver su panel.
-        </p>
+        {jugadores.length === 0 ? (
+          <>
+            <h2 className="text-lg font-semibold text-slate-900">Tu cuenta todavía no tiene ficha de jugador</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              Pedile a tu DT o a la organización el link de invitación para reclamar tu ficha. Cuando la reclames, acá vas a ver tus partidos y estadísticas.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="text-lg font-semibold text-slate-900">Seleccioná un jugador</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              Elegí un jugador desde el selector superior para ver su panel.
+            </p>
+          </>
+        )}
       </div>
     );
   }

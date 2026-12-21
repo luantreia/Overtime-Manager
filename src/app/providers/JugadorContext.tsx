@@ -37,30 +37,20 @@ export const JugadorProvider: React.FC<{ children: React.ReactNode }> = ({ child
 		}
 		try {
 			setLoading(true);
-			const lista = await getJugadores();
+			// La lista son sólo fichas de esta cuenta: la propia (vinculada por userId) más las que
+			// administra. Nunca se elige a "el primero de la lista": sin perfil propio y sin elección
+			// guardada no se muestra a nadie (antes una cuenta nueva veía los datos de otra persona).
+			const [propioRes, adminRes] = await Promise.allSettled([getCurrentJugador(), getJugadores()]);
+			const propio = propioRes.status === 'fulfilled' ? propioRes.value : null;
+			const administrados = adminRes.status === 'fulfilled' ? adminRes.value : [];
+			const lista = propio
+				? [propio, ...administrados.filter((j) => j.id !== propio.id)]
+				: administrados;
 			setJugadores(lista);
 
 			const storedId = localStorage.getItem(JUGADOR_STORAGE_KEY);
-			if (storedId) {
-				const matched = lista.find((j) => j.id === storedId);
-				if (matched) {
-					setJugadorSeleccionado(matched);
-					return;
-				}
-			}
-
-			// Por defecto, mostrar el perfil vinculado a la cuenta del usuario
-			// en vez de forzarlo a elegirse de la lista global de jugadores.
-			try {
-				const propio = await getCurrentJugador();
-				const matched = lista.find((j) => j.id === propio.id) ?? propio;
-				setJugadorSeleccionado(matched);
-				return;
-			} catch {
-				// Sin perfil propio vinculado (o endpoint no disponible): cae al selector manual.
-			}
-
-			setJugadorSeleccionado(lista[0] ?? null);
+			const guardado = storedId ? lista.find((j) => j.id === storedId) : undefined;
+			setJugadorSeleccionado(guardado ?? propio ?? null);
 		} catch (error) {
 			console.error('Error cargando jugadores', error);
 			setJugadores([]);

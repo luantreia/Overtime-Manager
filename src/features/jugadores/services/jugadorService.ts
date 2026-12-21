@@ -38,16 +38,14 @@ export const getJugadorById = async (id: string): Promise<Jugador> => {
 };
 
 export const getCurrentJugador = async (): Promise<Jugador> => {
-  const backend = await authFetch<any>(`/jugadores/me`);
+  const backend = await authFetch<any>(`/jugadores/me/profile`);
   return mapBackendJugador(backend);
 };
 
 export const getJugadores = async (): Promise<Jugador[]> => {
-  const backend = await authFetch<any[]>(`/jugadores/admin`).catch(async () => {
-    // fallback a todos si el endpoint no existe
-    const all = await authFetch<any[]>(`/jugadores`);
-    return all;
-  });
+  // Sólo los jugadores que esta cuenta administra. Sin fallback a `/jugadores` (todos):
+  // eso mostraba fichas de otras personas si este endpoint fallaba.
+  const backend = await authFetch<any[]>(`/jugadores/admin`);
   return (backend || []).map(mapBackendJugador);
 };
 
