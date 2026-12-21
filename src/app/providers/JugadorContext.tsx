@@ -20,7 +20,7 @@ type JugadorContextValue = {
 
 const JugadorContext = createContext<JugadorContextValue | undefined>(undefined);
 
-const JUGADOR_STORAGE_KEY = 'overtime_jugador_actual';
+export const JUGADOR_STORAGE_KEY = 'overtime_jugador_actual';
 
 export const JugadorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 	const { token } = useAuth();

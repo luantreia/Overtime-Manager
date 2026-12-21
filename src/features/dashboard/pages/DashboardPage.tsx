@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJugador } from '../../../app/providers/JugadorContext';
+import SinJugadorCTAs from '../../mi-jugador/components/SinJugadorCTAs';
 import { getEquiposDelJugador } from '../../jugadores/services/jugadorEquipoService';
+import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../../partidos/services/partidoService';
 import { getResumenEstadisticasJugador } from '../../estadisticas/services/estadisticasService';
 import { formatNumber } from '../../../shared/utils/formatNumber';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import EstadisticaCard from '../../../shared/components/EstadisticaCard';
 import { ShieldCheckIcon, ChartBarIcon, ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
-import type { Partido } from '../../../types';
 import EntrenamientoRespuestaCard from '../../entrenamientos/components/EntrenamientoRespuestaCard';
 import { getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
 
 const DashboardPage = () => {
   const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
-  const [proximoPartido, setProximoPartido] = useState<Partido | null>(null);
+  const { equipoSeleccionado } = useEquipo();
+  // Próximos partidos por equipo: el selector decide cuál se muestra en la tarjeta.
+  const [futurosPorEquipo, setFuturosPorEquipo] = useState<Record<string, PartidoMapeado[]>>({});
   const [resumen, setResumen] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -41,7 +44,7 @@ const DashboardPage = () => {
     const numero = ++cargaActual.current;
     // Nunca mostrar datos del jugador anterior mientras carga o si falla.
     setResumen(null);
-    setProximoPartido(null);
+    setFuturosPorEquipo({});
     setError(false);
     setPartidosFallidos(0);
     if (!jugadorId) return;
@@ -49,7 +52,7 @@ const DashboardPage = () => {
     setLoading(true);
     try {
       const [equipos, resumenData] = await Promise.all([
-        getEquiposDelJugador(jugadorId),
+        getEquiposDelJugador(jugadorId, { soloVigentes: true }),
         getResumenEstadisticasJugador(jugadorId),
       ]);
       if (numero !== cargaActual.current) return;
@@ -69,20 +72,22 @@ const DashboardPage = () => {
 
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
-      const futuros = partidosPorEquipo
-        .flat()
-        .filter((p) => {
-          // fechaISO es el instante real; `fecha` ya viene en hora local (YYYY-MM-DD) y no sirve
-          // para parsear con new Date() sin correr el día.
-          const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
-          if (!fecha || Number.isNaN(fecha.getTime())) return false;
-          const fechaSinHora = new Date(fecha);
-          fechaSinHora.setHours(0, 0, 0, 0);
-          return fechaSinHora.getTime() >= hoy.getTime() && p.estado !== 'cancelado' && p.estado !== 'suspendido';
-        })
-        .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime());
-
-      setProximoPartido(futuros[0] || null);
+      const esFuturo = (p: PartidoMapeado) => {
+        // fechaISO es el instante real; `fecha` ya viene en hora local (YYYY-MM-DD) y no sirve
+        // para parsear con new Date() sin correr el día.
+        const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
+        if (!fecha || Number.isNaN(fecha.getTime())) return false;
+        const fechaSinHora = new Date(fecha);
+        fechaSinHora.setHours(0, 0, 0, 0);
+        return fechaSinHora.getTime() >= hoy.getTime() && p.estado !== 'cancelado' && p.estado !== 'suspendido';
+      };
+      const porEquipo: Record<string, PartidoMapeado[]> = {};
+      equipos.forEach((eq, indice) => {
+        porEquipo[eq.id] = partidosPorEquipo[indice]
+          .filter(esFuturo)
+          .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime());
+      });
+      setFuturosPorEquipo(porEquipo);
     } catch (err) {
       console.error(err);
       if (numero === cargaActual.current) setError(true);
@@ -92,6 +97,17 @@ const DashboardPage = () => {
   }, [jugadorSeleccionado?.id]);
 
   useEffect(() => { void cargar(); }, [cargar]);
+
+  // Con varios equipos la tarjeta muestra el próximo del seleccionado. Mientras el contexto de
+  // equipos todavía no tiene selección, se usa el más próximo de todos (sin nombre de equipo).
+  const proximoDelSeleccionado = equipoSeleccionado
+    ? futurosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
+    : null;
+  const proximoPartido = equipoSeleccionado
+    ? proximoDelSeleccionado
+    : Object.values(futurosPorEquipo)
+        .flat()
+        .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime())[0] ?? null;
 
   const cards = useMemo(() => {
     if (!resumen) return [];
@@ -125,12 +141,7 @@ const DashboardPage = () => {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center">
         {jugadores.length === 0 ? (
-          <>
-            <h2 className="text-lg font-semibold text-slate-900">Tu cuenta todavía no tiene ficha de jugador</h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Pedile a tu DT o a la organización el link de invitación para reclamar tu ficha. Cuando la reclames, acá vas a ver tus partidos y estadísticas.
-            </p>
-          </>
+          <SinJugadorCTAs />
         ) : (
           <>
             <h2 className="text-lg font-semibold text-slate-900">Seleccioná un jugador</h2>
@@ -177,7 +188,14 @@ const DashboardPage = () => {
             <span className="sr-only">Cargando próximo partido…</span>
           </div>
         ) : proximoPartido ? (
-          <PartidoCard partido={proximoPartido} variante="proximo" />
+          <div className="space-y-2">
+            {equipoSeleccionado ? (
+              <p className="text-sm text-slate-600">
+                Equipo: <span className="font-semibold text-slate-800">{equipoSeleccionado.nombre}</span>
+              </p>
+            ) : null}
+            <PartidoCard partido={proximoPartido} variante="proximo" />
+          </div>
         ) : !error ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-500">
             No hay partidos programados por ahora. Aparecen acá cuando tu equipo tenga uno cargado.

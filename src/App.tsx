@@ -12,6 +12,8 @@ import LoginPage from './features/auth/pages/LoginPage';
 import OlvidePasswordPage from './features/auth/pages/OlvidePasswordPage';
 import ResetPasswordPage from './features/auth/pages/ResetPasswordPage';
 import ClaimPage from './features/auth/pages/ClaimPage';
+import BuscarMiJugadorPage from './features/mi-jugador/pages/BuscarMiJugadorPage';
+import CrearMiJugadorPage from './features/mi-jugador/pages/CrearMiJugadorPage';
 import ProtectedRoute from './app/routes/ProtectedRoute';
 // auth not required here; routing uses `ProtectedRoute` to guard routes
 import Navbar from './app/layout/Navbar';
@@ -113,6 +115,22 @@ const App = () => {
             element={
               <ProtectedRoute>
                 <PerfilPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mi-jugador/buscar"
+            element={
+              <ProtectedRoute>
+                <BuscarMiJugadorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mi-jugador/crear"
+            element={
+              <ProtectedRoute>
+                <CrearMiJugadorPage />
               </ProtectedRoute>
             }
           />

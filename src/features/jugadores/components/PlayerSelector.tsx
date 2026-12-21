@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Select } from '../../../shared/components/ui';
 import { useJugador } from '../../../app/providers/JugadorContext';
 
@@ -7,7 +8,13 @@ import { useJugador } from '../../../app/providers/JugadorContext';
 const PlayerSelector: React.FC = () => {
   const { jugadores, jugadorSeleccionado, seleccionarJugador } = useJugador();
 
-  if (jugadores.length === 0) return null;
+  if (jugadores.length === 0) {
+    return (
+      <Link to="/mi-jugador/buscar" className="text-sm font-semibold text-brand-600 underline hover:text-brand-700">
+        Buscar o crear mi jugador
+      </Link>
+    );
+  }
 
   if (jugadores.length === 1) {
     return (
