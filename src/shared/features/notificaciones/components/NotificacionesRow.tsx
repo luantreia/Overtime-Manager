@@ -111,8 +111,8 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
   const isAccionando = accionando === solicitud._id;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {/* Botón Aprobar - solo si canApprove es true */}
-      {canApprove && (
+      {/* Botón Aprobar - oculto sólo si canApprove es false */}
+      {canApprove !== false && (
         <AprobarButton
           solicitud={solicitud}
           accionando={accionando}
@@ -129,8 +129,8 @@ export const AccionesSolicitud: React.FC<AccionesProps> = ({ solicitud, rechazoE
         Editar
       </button>
 
-      {/* Rechazar - solo si canApprove es true */}
-      {canApprove && (
+      {/* Rechazar - oculto sólo si canApprove es false */}
+      {canApprove !== false && (
         <>
           {isRechazando ? (
             // Modo confirmación de rechazo

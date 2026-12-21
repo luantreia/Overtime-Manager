@@ -16,7 +16,7 @@ import {
   actualizarSolicitudEdicion,
   cancelarSolicitudEdicion,
   contarSolicitudesPendientes,
-} from '../index';
+} from '../services/solicitudesEdicionService';
 
 /**
  * Estado de la solicitud actual siendo editada/visualizada

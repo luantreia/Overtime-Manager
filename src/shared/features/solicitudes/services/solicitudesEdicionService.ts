@@ -1,5 +1,7 @@
 import { authFetch } from '../../../../shared/utils/authFetch';
+import { recorrerPaginas } from '../../../utils/paginacion';
 import type {
+  SolicitudEdicionEstado,
   ISolicitudEdicion,
   ISolicitudOpciones,
   ISolicitudContexto,
@@ -202,13 +204,13 @@ export const getSolicitudesPendientes = async (
     creadoPor?: string;
   } = {}
 ): Promise<ISolicitudEdicion[]> => {
-  const filtros: ISolicitudFiltros = {
-    ...filtro,
-    estado: 'pendiente',
-  };
-
-  const response = await getSolicitudesEdicion(filtros);
-  return response.solicitudes;
+  // El backend pagina (10 por default): se piden todas las páginas, no sólo la primera.
+  return recorrerPaginas((page) =>
+    getSolicitudesEdicion({ ...filtro, estado: 'pendiente', page, limit: 100 }).then((resp) => ({
+      items: resp.solicitudes,
+      totalPages: resp.totalPages,
+    }))
+  );
 };
 
 /**
@@ -226,10 +228,11 @@ export const contarSolicitudesPendientes = async (
   const filtros: ISolicitudFiltros = {
     ...filtro,
     estado: 'pendiente',
+    limit: 1, // sólo interesa `total`, no los items
   };
   try {
     const resp = await getSolicitudesEdicion(filtros);
-    return resp.solicitudes.length;
+    return resp.total;
   } catch (error: any) {
     throw new Error(`Error al contar solicitudes pendientes: ${error.message}`);
   }
@@ -254,20 +257,24 @@ export const getSolicitudesEstadisticas = async (
   canceladas: number;
 }> => {
   try {
-    const resp = await getSolicitudesEdicion({
+    // Un pedido por estado con limit 1: el backend da `total` exacto sin traer todas las filas.
+    const base = {
       tipo: filtro.tipo as SolicitudEdicionTipo | undefined,
       entidad: filtro.entidad,
       creadoPor: filtro.creadoPor,
-    });
-    const solicitudes = resp.solicitudes || [];
-    const contar = (e: string) => solicitudes.filter(s => s.estado === (e as any)).length;
-    return {
-      total: solicitudes.length,
-      pendientes: contar('pendiente'),
-      aceptadas: contar('aceptado'),
-      rechazadas: contar('rechazado'),
-      canceladas: contar('cancelado'),
+      limit: 1,
     };
+    const contarEstado = (estado?: SolicitudEdicionEstado) =>
+      getSolicitudesEdicion({ ...base, estado }).then((r) => r.total);
+
+    const [total, pendientes, aceptadas, rechazadas, canceladas] = await Promise.all([
+      contarEstado(),
+      contarEstado('pendiente'),
+      contarEstado('aceptado'),
+      contarEstado('rechazado'),
+      contarEstado('cancelado'),
+    ]);
+    return { total, pendientes, aceptadas, rechazadas, canceladas };
   } catch (error: any) {
     throw new Error(`Error al obtener estadísticas de solicitudes: ${error.message}`);
   }

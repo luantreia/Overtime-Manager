@@ -52,7 +52,7 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
             id: 'tipo',
             header: (
               <span className="inline-flex items-center gap-2">
-                {canApprove && seleccionablesIds.length > 0 && (
+                {canApprove !== false && seleccionablesIds.length > 0 && (
                   <input
                     type="checkbox"
                     checked={todasSeleccionadas}
@@ -67,7 +67,7 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
             sortValue: etiqueta,
             cell: (s) => (
               <span className="inline-flex items-center gap-2">
-                {canApprove && s.estado === 'pendiente' && (
+                {canApprove !== false && s.estado === 'pendiente' && (
                   <input
                     type="checkbox"
                     checked={selectedIds.has(s._id)}

@@ -6,7 +6,8 @@ import { useSearchParams } from 'react-router-dom';
 import { getSolicitudesEdicion, actualizarSolicitudEdicion } from '../../solicitudes/services/solicitudesEdicionService';
 import { useToast } from '../../../components/Toast/ToastProvider';
 import SolicitudEditModalSimple from '../../solicitudes/components/SolicitudEditModalSimple';
-import type { ISolicitudEdicion, SolicitudEdicionEstado } from '../../solicitudes/types/solicitudesEdicion';
+import type { ISolicitudEdicion, ISolicitudFiltros, SolicitudEdicionEstado } from '../../solicitudes/types/solicitudesEdicion';
+import { recorrerPaginas } from '../../../utils/paginacion';
 import type { NotificacionesPanelProps } from '../types/notificacionesTypes';
 import { NotificacionesFilters } from './NotificacionesFilters';
 import { NotificacionesTable } from './NotificacionesTable';
@@ -101,16 +102,24 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
       setLoading(true);
       setError(null);
 
-      const params: Record<string, string> = {};
-      if (fEstado !== 'todos') params.estado = fEstado;
-      params.scope = fMostrarSoloMias ? 'mine' : scope;
-
-      const data = await getSolicitudesEdicion(params);
-
-      // Filtrar por tipos permitidos
-      const allowedSet = new Set(allowedTipos);
-      const filtradas = data.solicitudes.filter((s: ISolicitudEdicion) => allowedSet.has(s.tipo as any));
-      setSolicitudes(filtradas);
+      // El backend acepta un solo `tipo` por pedido y pagina (10 por default). Entonces: un
+      // pedido paginado por cada tipo permitido, filtrado en el servidor, sin depender de la
+      // página 1 ni de filtrar en el cliente.
+      const scopeEfectivo = fMostrarSoloMias ? 'mine' : scope;
+      const porTipo = await Promise.all(
+        allowedTipos.map((tipo) =>
+          recorrerPaginas((page) =>
+            getSolicitudesEdicion({
+              tipo,
+              ...(fEstado !== 'todos' ? { estado: fEstado } : {}),
+              scope: scopeEfectivo,
+              page,
+              limit: 100,
+            } as ISolicitudFiltros).then((r) => ({ items: r.solicitudes, totalPages: r.totalPages }))
+          )
+        )
+      );
+      setSolicitudes(porTipo.flat());
     } catch (e: any) {
       setError(e?.message || 'Error al cargar solicitudes');
     } finally {
@@ -120,11 +129,21 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
 
   useEffect(() => { void cargar(); }, [cargar]);
 
-  // Auto-refresh
+  // Auto-refresh: no consulta con la pestaña oculta; al volver, recarga una vez.
   useEffect(() => {
     if (!autoRefresh) return;
-    const id = window.setInterval(() => { void cargar(); }, 30000);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      void cargar();
+    }, 30000);
+    const alVolverAVer = () => {
+      if (document.visibilityState === 'visible') void cargar();
+    };
+    document.addEventListener('visibilitychange', alVolverAVer);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', alVolverAVer);
+    };
   }, [autoRefresh, cargar]);
 
   // Sync URL
@@ -299,7 +318,7 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
         />
 
         {/* Barra de acción masiva */}
-        {canApprove && selectedIds.size > 0 && (
+        {canApprove !== false && selectedIds.size > 0 && (
           <div className="flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
             <span className="text-sm font-medium text-brand-800">
               {selectedIds.size} solicitud{selectedIds.size === 1 ? '' : 'es'} seleccionada{selectedIds.size === 1 ? '' : 's'}

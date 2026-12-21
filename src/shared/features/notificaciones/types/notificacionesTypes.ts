@@ -20,8 +20,9 @@ export interface NotificacionesPanelProps {
   entityType: EntityType;
   scope?: Scope;
 
-  // Permisos - si false, solo puede ver (no aprobar/rechazar)
-  canApprove: boolean;
+  // false = sólo puede ver (oculta aprobar/rechazar). undefined = el backend decide por fila:
+  // AprobarButton consulta /aprobadores y muestra por qué no puede aprobar.
+  canApprove?: boolean;
 
   // Filtros adicionales
   showTipoFilter?: boolean;        // Mostrar filtro por tipo específico
@@ -62,7 +63,7 @@ export interface UseNotificacionesConfigResult {
   scope: Scope;
 
   // Permisos
-  canApprove: boolean;
+  canApprove?: boolean;
 
   // Funciones de categorización
   categoriaDeTipo: (tipo: SolicitudEdicionTipo) => string;
@@ -122,7 +123,7 @@ export interface NotificacionesTableProps {
   onAprobar: (s: ISolicitudEdicion) => void;
   onRechazar: (s: ISolicitudEdicion) => void;
   onEditar: (s: ISolicitudEdicion) => void;
-  canApprove: boolean;
+  canApprove?: boolean;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onToggleSelectAll: (ids: string[]) => void;
@@ -140,7 +141,7 @@ export interface NotificacionesRowProps {
   onAprobar: () => void;
   onRechazar: () => void;
   onEditar: () => void;
-  canApprove: boolean;
+  canApprove?: boolean;
   selected: boolean;
   onToggleSelect: () => void;
 }

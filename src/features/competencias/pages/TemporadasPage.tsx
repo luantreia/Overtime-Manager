@@ -8,7 +8,8 @@ const TemporadasPage = () => {
   const { addToast } = useToast();
   const { jugadorSeleccionado } = useJugador();
   const [temporadas, setTemporadas] = useState<TemporadaJugador[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: si no, el primer render muestra "no participás en ninguna" antes del fetch.
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const jugadorId = jugadorSeleccionado?.id;
@@ -19,14 +20,15 @@ const TemporadasPage = () => {
 
     let isCancelled = false;
 
-    const fetch = async () => {
+    const cargar = async () => {
       try {
         setLoading(true);
         const temporadasDelJugador = await getTemporadasDelJugador(jugadorId);
         if (isCancelled) return;
 
-        // Ordenar temporadas: activas primero, luego terminadas por fecha más reciente
-        const temporadasOrdenadas = temporadasDelJugador.sort((a, b) => {
+        // Ordenar temporadas: activas primero, luego terminadas por fecha más reciente.
+        // Sobre una copia: no mutar el array que llegó.
+        const temporadasOrdenadas = [...temporadasDelJugador].sort((a, b) => {
           const fechaFinA = a.fechaFin ? new Date(a.fechaFin) : null;
           const fechaFinB = b.fechaFin ? new Date(b.fechaFin) : null;
 
@@ -58,7 +60,7 @@ const TemporadasPage = () => {
       }
     };
 
-    void fetch();
+    void cargar();
 
     return () => {
       isCancelled = true;
@@ -97,7 +99,9 @@ const TemporadasPage = () => {
             const estaProxima = fechaInicio && fechaInicio > ahora;
 
             return (
-              <div key={temporada.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+              // El backend manda el id de la temporada, no el del contrato: si un jugador tiene
+              // dos contratos en la misma temporada, el id solo repetiría la key de React.
+              <div key={`${temporada.id}-${temporada.equipo.id}-${temporada.rol ?? ''}`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-slate-900">{temporada.nombre}</h3>

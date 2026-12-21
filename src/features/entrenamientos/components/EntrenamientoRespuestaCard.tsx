@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckIcon, XMarkIcon, MapPinIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import {
@@ -47,24 +47,44 @@ interface Props {
 const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
   const { addToast } = useToast();
   const [respuesta, setRespuesta] = useState(e.respuesta);
+  const [motivo, setMotivo] = useState(e.respuestaMotivo);
   const [guardando, setGuardando] = useState(false);
   const abierto = admiteRespuesta(e);
 
-  const responder = async (nueva: AsistenciaEntrenamientoRespuesta) => {
-    if (guardando || nueva === respuesta) return;
-    const anterior = respuesta;
+  // Si el padre refresca la lista, la tarjeta tiene que mostrar lo que llegó, no lo del primer render.
+  useEffect(() => {
+    setRespuesta(e.respuesta);
+  }, [e.respuesta]);
+  useEffect(() => {
+    setMotivo(e.respuestaMotivo);
+  }, [e.respuestaMotivo]);
+
+  /**
+   * Manda la respuesta. Tocar la opción ya elegida la vuelve a "sin respuesta" (el backend lo
+   * acepta). El motivo sólo viaja con "no voy"; si falla el servidor, se revierte todo.
+   */
+  const responder = async (pedido: AsistenciaEntrenamientoRespuesta, motivoPedido?: string) => {
+    if (guardando) return;
+    const anterior = { respuesta, motivo };
+    const nueva = pedido;
+    const motivoNuevo = nueva === 'no_voy' ? (motivoPedido ?? motivo).slice(0, 200) : '';
     setRespuesta(nueva);
+    setMotivo(motivoNuevo);
     setGuardando(true);
     try {
-      await responderEntrenamiento(e._id, nueva);
+      await responderEntrenamiento(e._id, nueva, nueva === 'no_voy' ? motivoNuevo : undefined);
       onCambio?.(e._id, nueva);
     } catch (err: any) {
-      setRespuesta(anterior);
+      setRespuesta(anterior.respuesta);
+      setMotivo(anterior.motivo);
       addToast({ type: 'error', message: err?.message || 'No pudimos guardar tu respuesta' });
     } finally {
       setGuardando(false);
     }
   };
+
+  const alternar = (opcion: 'voy' | 'no_voy') =>
+    responder(respuesta === opcion ? 'sin_respuesta' : opcion);
 
   const asistencia = ASISTENCIA_LABEL[e.asistencia];
   const titulo = e.titulo || TIPO_LABEL[e.tipo ?? 'general'] || 'Entrenamiento';
@@ -104,7 +124,7 @@ const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
         <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="¿Vas a este entrenamiento?">
           <button
             type="button"
-            onClick={() => responder('voy')}
+            onClick={() => alternar('voy')}
             aria-pressed={respuesta === 'voy'}
             disabled={guardando}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition ${
@@ -117,7 +137,7 @@ const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
           </button>
           <button
             type="button"
-            onClick={() => responder('no_voy')}
+            onClick={() => alternar('no_voy')}
             aria-pressed={respuesta === 'no_voy'}
             disabled={guardando}
             className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition ${
@@ -135,6 +155,42 @@ const EntrenamientoRespuestaCard = ({ entrenamiento: e, onCambio }: Props) => {
             Respondiste: <strong>{respuesta === 'voy' ? 'Voy' : 'No voy'}</strong>
           </p>
         )
+      )}
+
+      {abierto && respuesta === 'no_voy' && (
+        <form
+          className="mt-3 space-y-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void responder('no_voy', motivo);
+          }}
+        >
+          <label htmlFor={`motivo-${e._id}`} className="block text-sm font-medium text-slate-700">
+            Motivo <span className="font-normal text-slate-500">(opcional)</span>
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={`motivo-${e._id}`}
+              type="text"
+              maxLength={200}
+              value={motivo}
+              onChange={(ev) => setMotivo(ev.target.value)}
+              disabled={guardando}
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            />
+            <button
+              type="submit"
+              disabled={guardando}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Guardar
+            </button>
+          </div>
+        </form>
+      )}
+
+      {!abierto && respuesta === 'no_voy' && motivo && (
+        <p className="mt-1 text-sm text-slate-500">Motivo: {motivo}</p>
       )}
     </article>
   );

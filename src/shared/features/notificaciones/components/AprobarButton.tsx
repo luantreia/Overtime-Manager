@@ -75,6 +75,7 @@ export const AprobarButton: React.FC<AprobarButtonProps> = ({
     <button
       disabled={isDisabled}
       onClick={handleClick}
+      aria-describedby={puedeAprobar === false && motivo ? `motivo-${solicitud._id}` : undefined}
       className={`rounded px-3 py-1 text-xs font-semibold text-white transition-colors ${
         puedeAprobar === false
           ? 'bg-slate-400 cursor-not-allowed'
@@ -85,7 +86,7 @@ export const AprobarButton: React.FC<AprobarButtonProps> = ({
       {loadingAprobadores ? '...' : haySeleccion ? 'Aprobar selección' : 'Aprobar'}
     </button>
     {puedeAprobar === false && motivo ? (
-      <span className="max-w-[16rem] text-2xs leading-snug text-slate-500">{motivo}</span>
+      <span id={`motivo-${solicitud._id}`} className="max-w-[16rem] text-2xs leading-snug text-slate-500">{motivo}</span>
     ) : null}
     </span>
   );

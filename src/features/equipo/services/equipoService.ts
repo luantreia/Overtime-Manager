@@ -1,5 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import { isValidObjectId, InvalidObjectIdError } from '../../../shared/utils/validateObjectId';
+import { leerItems } from '../../../shared/utils/paginacion';
 import type { Equipo } from '../../../types';
 
 export type UpdateEquipoPayload = {
@@ -45,17 +46,6 @@ export const getEquipo = async (equipoId: string): Promise<Equipo> => {
   return mapEquipo(equipo);
 };
 
-export const buscarEquipos = async (query: string): Promise<Array<{ id: string; nombre: string; logoUrl?: string }>> => {
-  const params = new URLSearchParams();
-  if (query) params.set('q', query);
-
-  const equipos = await authFetch<Array<{ _id: string; nombre: string; escudo?: string }>>(
-    `/equipos?${params.toString()}`
-  );
-
-  return equipos.map((item) => ({ id: item._id, nombre: item.nombre, logoUrl: item.escudo }));
-};
-
 export interface EquipoOpcion {
   id: string;
   nombre: string;
@@ -64,14 +54,18 @@ export interface EquipoOpcion {
   pais?: string;
 }
 
+type EquipoListado = { _id: string; nombre: string; escudo?: string; tipo?: string; pais?: string };
+
+/**
+ * Opciones de equipo para un buscador. El backend pagina y devuelve `{ items, total, ... }`,
+ * filtra por `search` (no `q`) y no conoce `excluir`: ese filtro se hace acá.
+ */
 export const obtenerOpcionesEquipos = async (query: string, excluirId?: string): Promise<EquipoOpcion[]> => {
   const params = new URLSearchParams();
-  if (query) params.set('q', query);
-  if (excluirId) params.set('excluir', excluirId);
+  if (query) params.set('search', query);
 
-  const data = await authFetch<Array<{ _id: string; nombre: string; escudo?: string; tipo?: string; pais?: string }>>(
-    `/equipos?${params.toString()}`
-  );
+  const respuesta = await authFetch<{ items: EquipoListado[] }>(`/equipos?${params.toString()}`);
+  const data = leerItems<EquipoListado>(respuesta).filter((item) => item._id !== excluirId);
 
   return data.map((item) => ({
     id: item._id,

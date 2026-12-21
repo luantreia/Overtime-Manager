@@ -31,7 +31,7 @@ const TeamSelector = () => {
   return (
     <Listbox value={equipoSeleccionado?.id ?? ''} onChange={seleccionarEquipo}>
       <div className="relative mt-1 w-48">
-        <Listbox.Button className="relative w-full cursor-pointer rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-10 text-left text-sm font-medium text-slate-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+        <Listbox.Button aria-label="Equipo activo" className="relative w-full cursor-pointer rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-10 text-left text-sm font-medium text-slate-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
           <span className="block truncate">
             {equipoSeleccionado?.nombre ?? 'Seleccionar equipo'}
           </span>
