@@ -17,6 +17,7 @@ import ProtectedRoute from './app/routes/ProtectedRoute';
 import Navbar from './app/layout/Navbar';
 import MobileTabBar from './app/layout/MobileTabBar';
 import { FeatureFlagsProvider } from './shared/config/featureFlags';
+import { EquipoProvider } from './app/providers/EquipoContext';
 
 /**
  * Rutas que se muestran a pantalla completa, sin navbar.
@@ -31,7 +32,10 @@ const App = () => {
   const { pathname } = useLocation();
   const pantallaCompleta = RUTAS_SIN_CHROME.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`));
 
+  // EquipoProvider va dentro de JugadorProvider (index.tsx) y por encima de las rutas, así la
+  // selección de equipo sobrevive a la navegación.
   const rutas = (
+    <EquipoProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/olvide-password" element={<OlvidePasswordPage />} />
@@ -114,6 +118,7 @@ const App = () => {
           />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+    </EquipoProvider>
   );
 
   if (pantallaCompleta) {

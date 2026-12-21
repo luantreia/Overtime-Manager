@@ -1,45 +1,11 @@
-import { useEffect, useState } from 'react';
 import EquipoCard from '../../../shared/components/EquipoCard/EquipoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
-import { getEquiposDelJugador } from '../../jugadores/services/jugadorEquipoService';
-import type { Equipo } from '../../../types';
-import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import { useEquipo } from '../../../app/providers/EquipoContext';
+import TeamSelector from '../components/TeamSelector';
 
 const EquipoPage = () => {
-  const { addToast } = useToast();
   const { jugadorSeleccionado } = useJugador();
-  const [equipos, setEquipos] = useState<Equipo[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let isCancelled = false;
-    const jugadorId = jugadorSeleccionado?.id;
-    if (!jugadorId) {
-      setEquipos([]);
-      return;
-    }
-
-    const fetchEquipos = async () => {
-      try {
-        setLoading(true);
-        const lista = await getEquiposDelJugador(jugadorId);
-        if (isCancelled) return;
-        setEquipos(lista);
-      } catch (err) {
-        console.error(err);
-        if (!isCancelled) {
-          addToast({ type: 'error', title: 'Error', message: 'No pudimos cargar los equipos del jugador.' });
-        }
-      } finally {
-        if (!isCancelled) setLoading(false);
-      }
-    };
-
-    fetchEquipos();
-    return () => {
-      isCancelled = true;
-    };
-  }, [jugadorSeleccionado?.id, addToast]);
+  const { equipoSeleccionado, loading, error, recargarEquipos } = useEquipo();
 
   if (!jugadorSeleccionado) {
     return (
@@ -52,24 +18,30 @@ const EquipoPage = () => {
 
   return (
     <div className="space-y-8">
-      <header>
+      <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Equipos del jugador</h1>
-        <p className="mt-1 text-sm text-slate-500">Equipos y contratos de {jugadorSeleccionado.nombre}.</p>
+        <p className="text-sm text-slate-500">Equipos y contratos de {jugadorSeleccionado.nombre}.</p>
+        <TeamSelector />
       </header>
 
       {loading ? (
         <p className="text-sm text-slate-500">Cargando equipos…</p>
-      ) : equipos.length ? (
+      ) : error ? (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-700" role="alert">
+          <p>No pudimos cargar los equipos.</p>
+          <button
+            type="button"
+            onClick={recargarEquipos}
+            className="mt-3 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : equipoSeleccionado ? (
         <div className="grid gap-6 md:grid-cols-2">
-          {equipos.map((eq) => (
-            <EquipoCard key={eq.id} equipo={eq} />
-          ))}
+          <EquipoCard key={equipoSeleccionado.id} equipo={equipoSeleccionado} />
         </div>
-      ) : (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-white/60 px-4 py-6 text-sm text-slate-500">
-          No se encontraron equipos asociados a este jugador.
-        </div>
-      )}
+      ) : null}
     </div>
   );
 };
