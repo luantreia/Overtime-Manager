@@ -12,23 +12,13 @@ import { SolicitudButton } from '../../../../shared/components/SolicitudButton/S
 import { extraerYoutubeId } from '../../../../shared/utils/youtube';
 import { formatDateTime } from '../../../../shared/utils/formatDate';
 import { SeccionEstadisticasSetASet } from '../sections/SeccionEstadisticasSetASet';
+import { etiquetaEstadoPartido } from '../../../../shared/utils/estadoPartido';
 
 interface ModalInformacionPartidoProps {
   partidoId: string | null;
   isOpen: boolean;
   onClose: () => void;
 }
-
-const ETIQUETAS_ESTADO: Record<string, string> = {
-  programado: 'Programado',
-  en_juego: 'En juego',
-  finalizado: 'Finalizado',
-  suspendido: 'Suspendido',
-  cancelado: 'Cancelado',
-};
-
-const etiquetaEstado = (estado?: string): string =>
-  estado ? ETIQUETAS_ESTADO[estado] ?? estado : 'Sin estado';
 
 const ModalInformacionPartido = ({ partidoId, isOpen, onClose }: ModalInformacionPartidoProps) => {
   const [partido, setPartido] = useState<PartidoDetallado | null>(null);
@@ -165,7 +155,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose }: ModalInformacio
           </div>
           <div>
             <dt className="font-semibold text-slate-700">Estado</dt>
-            <dd>{etiquetaEstado(partido.estado)}</dd>
+            <dd>{etiquetaEstadoPartido(partido.estado)}</dd>
           </div>
           <div>
             <dt className="font-semibold text-slate-700">Modalidad</dt>

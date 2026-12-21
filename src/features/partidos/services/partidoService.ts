@@ -1,13 +1,13 @@
-import type { SetPartidoEstadoSet } from '../../../shared/types/modelos.generado';
+import type { PartidoEstado, SetPartidoEstadoSet } from '../../../shared/types/modelos.generado';
 import { authFetch } from '../../../shared/utils/authFetch';
+import { partidoTieneMarcador } from '../../../shared/utils/estadoPartido';
 import type { Partido, Competencia } from '../../../types';
 import { isValidObjectId, InvalidObjectIdError } from '../../../shared/utils/validateObjectId';
 
 type PartidoQuery = {
   equipoId: string;
-  // Estado de UI: se traduce al enum del backend antes de mandarlo (un valor fuera del enum
-  // no da error, devuelve 0 partidos).
-  estado?: Partido['estado'];
+  // Valor del enum del backend (PartidoEstado). Un valor fuera del enum no da error: devuelve 0.
+  estado?: PartidoEstado;
   competenciaId?: string;
 };
 
@@ -76,7 +76,7 @@ type BackendPartido = {
   equipoVisitante?: BackendEquipoRef | string;
   marcadorLocal?: number;
   marcadorVisitante?: number;
-  estado?: 'programado' | 'en_juego' | 'finalizado' | 'suspendido' | 'cancelado' | string;
+  estado?: PartidoEstado;
 };
 
 const mapCompetencia = (data?: BackendPartido['competencia']): Competencia | undefined => {
@@ -105,45 +105,6 @@ const mapEquipoNombre = (
   return { id: equipo._id, nombre: equipo.nombre ?? 'Equipo', escudo: equipo.escudo };
 };
 
-export const mapEstadoPartido = (estado?: BackendPartido['estado']): Partido['estado'] => {
-  switch (estado) {
-    case 'programado':
-      return 'pendiente';
-    case 'en_juego':
-      return 'confirmado';
-    case 'finalizado':
-      return 'finalizado';
-    case 'suspendido':
-      return 'suspendido';
-    case 'cancelado':
-      return 'cancelado';
-    default:
-      return 'pendiente';
-  }
-};
-
-export const mapEstadoPartidoToBackend = (
-  estado?: Partido['estado'] | BackendPartido['estado'],
-): BackendPartido['estado'] => {
-  switch (estado) {
-    case 'pendiente':
-    case 'programado':
-    case undefined:
-      return 'programado';
-    case 'confirmado':
-    case 'en_juego':
-      return 'en_juego';
-    case 'finalizado':
-      return 'finalizado';
-    case 'suspendido':
-      return 'suspendido';
-    case 'cancelado':
-      return 'cancelado';
-    default:
-      return 'programado';
-  }
-};
-
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 // Fecha y hora en la zona local del navegador. No usar `split('T')` sobre el ISO: eso da la
@@ -161,7 +122,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
   const esLocal = contextoEquipoId && local && local.id === contextoEquipoId;
   const esVisitante = contextoEquipoId && visitante && visitante.id === contextoEquipoId;
 
-  const estado = mapEstadoPartido(partido.estado);
+  const estado: PartidoEstado = partido.estado ?? 'programado';
 
   const instante = new Date(partido.fecha);
   const fechaValida = !Number.isNaN(instante.getTime());
@@ -192,7 +153,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 
   // El marcador del backend vale 0 por default también en partidos no jugados. Solo se expone
   // cuando el partido ya se jugó o se está jugando; si no, la tarjeta muestra "vs".
-  const tieneMarcador = partido.estado === 'en_juego' || partido.estado === 'finalizado' || partido.estado === 'suspendido';
+  const conMarcador = partidoTieneMarcador(estado);
 
   const mapped: PartidoMapeado = {
     id: partido._id,
@@ -200,11 +161,11 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     hora,
     rival: rivalNombre,
     // La tarjeta compartida (PartidoCard) lee equipoLocal/equipoVisitante y los marcadores con
-    // esos nombres. Sin estos campos mostraba "Local"/"Visitante" y 0-0.
+    // esos nombres.
     equipoLocal: local ? { _id: local.id, nombre: local.nombre, escudo: local.escudo } : undefined,
     equipoVisitante: visitante ? { _id: visitante.id, nombre: visitante.nombre, escudo: visitante.escudo } : undefined,
-    marcadorLocal: tieneMarcador ? partido.marcadorLocal ?? 0 : undefined,
-    marcadorVisitante: tieneMarcador ? partido.marcadorVisitante ?? 0 : undefined,
+    marcadorLocal: conMarcador ? partido.marcadorLocal ?? 0 : undefined,
+    marcadorVisitante: conMarcador ? partido.marcadorVisitante ?? 0 : undefined,
     estado,
     escenario: partido.ubicacion,
     competencia,
@@ -224,8 +185,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 export const getPartidos = async ({ equipoId, estado, competenciaId }: PartidoQuery): Promise<PartidoMapeado[]> => {
   const params = new URLSearchParams();
   if (equipoId) params.set('equipo', equipoId);
-  const estadoBackend = estado ? mapEstadoPartidoToBackend(estado) : undefined;
-  if (estadoBackend) params.set('estado', estadoBackend);
+  if (estado) params.set('estado', estado);
   if (competenciaId) params.set('competencia', competenciaId);
   // El backend pagina (default 20, tope 1000) y responde `{ items, total, ... }`. Antes se
   // trataba la respuesta como array y la pantalla de partidos quedaba vacía.

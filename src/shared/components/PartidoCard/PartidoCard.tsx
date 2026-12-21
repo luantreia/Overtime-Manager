@@ -1,6 +1,8 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { Partido } from '../../../types';
+import type { PartidoEstado } from '../../types/modelos.generado';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
+import { etiquetaEstadoPartido, partidoTieneMarcador } from '../../utils/estadoPartido';
 
 export interface PartidoCardProps {
   partido: Partido;
@@ -9,28 +11,13 @@ export interface PartidoCardProps {
   onClick?: () => void;
 }
 
-const badgeStyles = {
-  programado: {
-    label: 'Programado',
-    className: 'bg-slate-100 text-slate-600',
-  },
-  en_juego: {
-    label: 'En Juego',
-    className: 'bg-amber-100 text-amber-700 animate-pulse',
-  },
-  finalizado: {
-    label: 'Finalizado',
-    className: 'bg-emerald-100 text-emerald-600',
-  },
-  suspendido: {
-    label: 'Suspendido',
-    className: 'bg-amber-100 text-amber-800',
-  },
-  cancelado: {
-    label: 'Cancelado',
-    className: 'bg-red-100 text-red-600',
-  },
-} as const;
+const clasesEstado: Record<PartidoEstado, string> = {
+  programado: 'bg-slate-100 text-slate-600',
+  en_juego: 'bg-amber-100 text-amber-700 animate-pulse',
+  finalizado: 'bg-emerald-100 text-emerald-600',
+  suspendido: 'bg-amber-100 text-amber-800',
+  cancelado: 'bg-red-100 text-red-600',
+};
 
 const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: PartidoCardProps) => {
   const fechaTexto = partido.fecha && partido.hora
@@ -39,12 +26,9 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: Partid
     ? formatDate(partido.fecha)
     : 'Fecha no disponible';
 
-  // El mapper de partidos usa los estados de UI (pendiente / confirmado); acá se llevan a los del
-  // backend, que es lo que tienen los badges.
-  const estadoUi = partido.estado || 'programado';
-  const estado = estadoUi === 'pendiente' ? 'programado' : estadoUi === 'confirmado' ? 'en_juego' : estadoUi;
-  const badge = badgeStyles[estado as keyof typeof badgeStyles] || badgeStyles.programado;
-  const mostrarMarcador = estado === 'finalizado' || estado === 'en_juego' || estado === 'suspendido';
+  const estado: PartidoEstado = partido.estado ?? 'programado';
+  const badge = { label: etiquetaEstadoPartido(estado), className: clasesEstado[estado] };
+  const mostrarMarcador = partidoTieneMarcador(estado);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!onClick) return;

@@ -3,6 +3,8 @@
 // Ubicación: shared/utils/types/types.ts
 // =====================================================================================
 
+import type { PartidoEstado } from '../../types/modelos.generado';
+
 // ========================================
 // TIPOS GENERALES DE USUARIO Y ENTIDADES
 // ========================================
@@ -134,8 +136,6 @@ export interface EquipoCompetencia {
 // TIPOS DE PARTIDOS
 // ========================================
 
-export type EstadoPartido = 'pendiente' | 'confirmado' | 'en_juego' | 'finalizado' | 'suspendido' | 'cancelado';
-
 export interface SetPartido {
   _id: string;
   numeroSet: number;
@@ -162,7 +162,7 @@ export interface Partido {
   };
   marcadorLocal?: number;
   marcadorVisitante?: number;
-  estado: EstadoPartido;
+  estado: PartidoEstado;
   escenario?: string;
   competencia?: Competencia;
   resultado?: {
