@@ -154,6 +154,14 @@ const EstadisticasPage = () => {
             columns={[
               { id: 'fecha', header: 'Fecha', sortValue: (p) => (p.fecha ? new Date(p.fecha) : null), cell: (p) => formatDate(p.fecha) },
               { id: 'partido', header: 'Partido', sortValue: (p) => p.nombrePartido, cell: (p) => p.nombrePartido || 'Partido' },
+              {
+                id: 'fuente',
+                header: 'Fuente',
+                sortValue: (p) => p.fuente ?? '',
+                // Etiqueta por partido, no una sección aparte: ver decisión de producto de una sola superficie.
+                cell: (p) =>
+                  p.fuente === 'planilla' ? 'Planilla del equipo' : p.fuente === 'oficial' ? 'Oficial' : '—',
+              },
               { id: 'throws', header: 'Throws', align: 'right', sortValue: (p) => p.throws ?? 0, cell: (p) => p.throws ?? 0 },
               { id: 'hits', header: 'Hits', align: 'right', sortValue: (p) => p.hits ?? 0, cell: (p) => p.hits ?? 0 },
               { id: 'outs', header: 'Outs', align: 'right', sortValue: (p) => p.outs ?? 0, cell: (p) => p.outs ?? 0 },
