@@ -34,8 +34,15 @@ interface Props {
 const INICIAL: Record<keyof Totales, string> = { throws: 'T', hits: 'H', outs: 'O', catches: 'C' };
 const VACIO: Totales = { throws: 0, hits: 0, outs: 0, catches: 0 };
 
-const nombrePartido = (p: PartidoRef): string =>
-  `${p.equipoLocal?.nombre ?? 'Local'} vs ${p.equipoVisitante?.nombre ?? 'Visitante'}`;
+/**
+ * Nombre del partido. Nunca "Local vs Visitante": si el backend no pudo nombrarlo (partido sin
+ * equipos cargados), se muestra la competencia y la fecha.
+ */
+const nombrePartido = (p: PartidoRef): string => {
+  if (p.nombre) return p.nombre;
+  const contexto = [p.competencia?.nombre, formatDate(p.fecha)].filter(Boolean).join(' · ');
+  return contexto || 'Partido sin nombre';
+};
 
 const Celda = ({ v, distinto }: { v: Totales | null | undefined; distinto?: boolean }) => (
   <td className={`px-3 py-2 text-right text-xs tabular-nums ${distinto ? 'font-semibold text-amber-700' : 'text-slate-600'}`}>

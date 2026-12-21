@@ -21,6 +21,9 @@ export interface PartidoRef {
   equipoVisitante?: EquipoRef;
   marcadorLocal?: number;
   marcadorVisitante?: number;
+  competencia?: { _id: string; nombre?: string } | null;
+  /** Nombre ya resuelto por el backend ("Osos vs Lobos"). `null` si no hay forma de nombrarlo. */
+  nombre?: string | null;
 }
 
 export interface Aporte {

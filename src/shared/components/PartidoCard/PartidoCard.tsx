@@ -75,7 +75,7 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to }: Pa
       }`}
       onClick={handleClick}
       role={alHacerClick ? 'button' : undefined}
-      aria-label={alHacerClick && to ? `Ver partido: ${partido.equipoLocal?.nombre ?? 'Local'} contra ${partido.equipoVisitante?.nombre ?? partido.rival ?? 'Visitante'}` : undefined}
+      aria-label={alHacerClick && to ? `Ver partido: ${partido.equipoLocal?.nombre ?? 'Por definir'} contra ${partido.equipoVisitante?.nombre ?? partido.rival ?? 'Por definir'}` : undefined}
       tabIndex={alHacerClick ? 0 : undefined}
       onKeyDown={handleKeyDown}
     >
@@ -100,7 +100,7 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to }: Pa
         <div className="flex flex-col items-center gap-2 w-1/3 text-center">
           {renderEscudo(partido.equipoLocal, 'L')}
           <span className="text-sm font-semibold text-slate-900 line-clamp-2 leading-tight">
-            {partido.equipoLocal?.nombre || 'Local'}
+            {partido.equipoLocal?.nombre || 'Por definir'}
           </span>
         </div>
 
@@ -126,7 +126,7 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to }: Pa
         <div className="flex flex-col items-center gap-2 w-1/3 text-center">
           {renderEscudo(partido.equipoVisitante, 'V')}
           <span className="text-sm font-semibold text-slate-900 line-clamp-2 leading-tight">
-            {partido.equipoVisitante?.nombre || partido.rival || 'Visitante'}
+            {partido.equipoVisitante?.nombre || partido.rival || 'Por definir'}
           </span>
         </div>
       </div>
