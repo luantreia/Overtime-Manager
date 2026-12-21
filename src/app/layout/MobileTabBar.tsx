@@ -34,7 +34,7 @@ export default function MobileTabBar() {
         { to: '/dashboard', label: 'Inicio', icon: <HomeIcon /> },
         { to: '/partidos', label: 'Partidos', icon: <ClipboardDocumentListIcon /> },
         { to: '/entrenamientos', label: 'Entrenam.', icon: <BoltIcon /> },
-        { to: '/estadisticas', label: 'Estadísticas', icon: <ChartBarIcon /> },
+        { to: '/estadisticas', label: 'Números', icon: <ChartBarIcon /> },
       ]}
       more={[
         { to: '/equipo', label: 'Equipo', icon: <UsersIcon /> },

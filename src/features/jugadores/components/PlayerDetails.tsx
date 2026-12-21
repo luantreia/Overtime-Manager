@@ -60,12 +60,12 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <header className="mb-4 flex items-center justify-between">
         <h3 className="text-lg font-semibold">Perfil</h3>
         <div>
           {!edit ? (
-            <button className="text-sm text-slate-600" onClick={() => setEdit(true)} type="button">
+            <button className="min-h-11 px-3 text-sm text-slate-600" onClick={() => setEdit(true)} type="button">
               Editar
             </button>
           ) : null}
@@ -92,15 +92,14 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
-          <Input id="nombre" label="Nombre" name="nombre" value={form.nombre} onChange={handleChange} />
-          <Input id="alias" label="Alias" name="alias" value={form.alias} onChange={handleChange} />
+          <Input id="nombre" label="Nombre" name="nombre" autoComplete="name" value={form.nombre} onChange={handleChange} />
+          <Input id="alias" label="Alias" name="alias" autoComplete="nickname" value={form.alias} onChange={handleChange} />
           <Input id="fechaNacimiento" label="Fecha de nacimiento" name="fechaNacimiento" type="date" value={form.fechaNacimiento} onChange={handleChange} />
-          <label htmlFor="genero" className="block text-sm font-medium text-slate-700">Género</label>
-          <Select id="genero" name="genero" value={form.genero} onChange={handleChange} options={GENERO_OPCIONES} />
-          <Input id="nacionalidad" label="Nacionalidad" name="nacionalidad" value={form.nacionalidad} onChange={handleChange} />
+          <Select id="genero" label="Género" name="genero" value={form.genero} onChange={handleChange} options={GENERO_OPCIONES} />
+          <Input id="nacionalidad" label="Nacionalidad" name="nacionalidad" autoComplete="off" value={form.nacionalidad} onChange={handleChange} />
           <Input
             id="foto"
-            label="URL de foto"
+            label="URL de foto" inputMode="url" autoCapitalize="none"
             name="foto"
             value={form.foto}
             onChange={handleChange}
@@ -115,10 +114,10 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
             }
           />
           <div className="flex justify-end gap-3">
-            <button type="button" className="rounded-lg border px-3 py-1 text-sm" onClick={() => setEdit(false)}>
+            <button type="button" className="min-h-11 rounded-lg border px-4 text-sm" onClick={() => setEdit(false)}>
               Cancelar
             </button>
-            <button disabled={loading} type="submit" className="rounded-lg bg-brand-600 px-3 py-1 text-sm text-white">
+            <button disabled={loading} type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm text-white">
               Guardar
             </button>
           </div>

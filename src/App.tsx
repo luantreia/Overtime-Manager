@@ -156,11 +156,11 @@ const App = () => {
     <div className="flex min-h-dvh flex-col bg-slate-50 pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-4 sm:px-6 sm:py-8">
         {rutas}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white/60 py-4">
+      <footer className="hidden border-t border-slate-200 bg-white/60 py-4 sm:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 text-xs text-slate-500">
           <span>© {new Date().getFullYear()} Overtime Dodgeball</span>
           <span>Gestión diaria para managers y staff</span>

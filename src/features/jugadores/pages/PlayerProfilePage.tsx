@@ -9,6 +9,7 @@ import { updateJugador } from '../services/jugadorService';
 import { getEquiposDelJugador, getRelacionesPorJugadorRaw } from '../services/jugadorEquipoService';
 import { solicitarCrearContratoJugadorEquipo } from '../services/solicitudesJugadorEquipoService';
 import { getResumenEstadisticasJugador } from '../../estadisticas/services/estadisticasService';
+import type { PartidoStat } from '../components/PlayerStats';
 import type { Jugador } from '../../../types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { useJugador } from '../../../app/providers/JugadorContext';
@@ -19,7 +20,7 @@ const PlayerProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [equipos, setEquipos] = useState([] as any[]);
   const [contratosPorEquipo, setContratosPorEquipo] = useState<Record<string, any>>({});
-  const [estadisticas, setEstadisticas] = useState<Array<{ throws: number }>>([]);
+  const [estadisticas, setEstadisticas] = useState<PartidoStat[]>([]);
 
   // editar contrato modal (SolicitudModal) state
   const [isSolicitudEditOpen, setIsSolicitudEditOpen] = useState(false);
@@ -70,7 +71,14 @@ const PlayerProfilePage: React.FC = () => {
         setContratosPorEquipo(map);
         // El backend devuelve estadisticasPorPartido con throws/hits/outs/catches por partido.
         // Solo mapeamos lo que existe; no hay promedios ni efectividad por jugador en la respuesta.
-        setEstadisticas((resumen?.estadisticasPorPartido ?? []).map((p: { throws?: number }) => ({ throws: p.throws ?? 0 })));
+        // fecha y rival (nombre del partido, p.ej. "Osos vs Lobos") para que el eje no caiga a P1…Pn.
+        setEstadisticas(
+          (resumen?.estadisticasPorPartido ?? []).map((p: { throws?: number; fecha?: string | null; nombrePartido?: string | null }) => ({
+            throws: p.throws ?? 0,
+            fecha: p.fecha ?? null,
+            rival: p.nombrePartido ?? null,
+          })),
+        );
       } catch (err) {
         console.error('Error cargando datos adicionales del jugador', err);
       }
@@ -162,21 +170,21 @@ const PlayerProfilePage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
+        <div className="order-2 lg:order-none lg:col-span-1">
           <PlayerDetails jugador={jugador} onSave={handleSave} />
           <div className="mt-4">
             <PlayerStats estadisticas={estadisticas} />
           </div>
         </div>
 
-        <div className="lg:col-span-2 space-y-6">
+        <div className="order-1 space-y-6 lg:order-none lg:col-span-2">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Acciones</h3>
             <div>
               <button
                 type="button"
                 onClick={() => openSolicitarModal(undefined)}
-                className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+                className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
               >
                 Nueva solicitud de ingreso
               </button>

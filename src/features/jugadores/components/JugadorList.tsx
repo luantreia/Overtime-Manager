@@ -44,7 +44,7 @@ const JugadorList = ({
           <button
             type="button"
             onClick={onVerContratosNoActivos}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 min-h-11 px-3 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
           >
             Ver contratos no activos
           </button>
@@ -91,7 +91,7 @@ const JugadorList = ({
                       type="button"
                       onClick={() => jugador.contratoId && onEditarJugador(jugador.contratoId)}
                       disabled={!jugador.contratoId}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="rounded-lg border border-slate-200 min-h-11 px-3 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Editar
                     </button>
@@ -142,7 +142,7 @@ const JugadorList = ({
                     <button
                       type="button"
                       onClick={() => onRechazarSolicitud(solicitud.id)}
-                      className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:border-rose-300 hover:text-rose-700"
+                      className="rounded-lg border border-rose-200 min-h-11 px-3 text-sm font-semibold text-rose-600 transition hover:border-rose-300 hover:text-rose-700"
                     >
                       {solicitud.origen === 'equipo' ? 'Cancelar' : 'Rechazar'}
                     </button>
@@ -151,7 +151,7 @@ const JugadorList = ({
                     <button
                       type="button"
                       onClick={() => onAceptarSolicitud(solicitud.id)}
-                      className="rounded-lg border border-emerald-200 bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300 hover:text-emerald-800"
+                      className="rounded-lg border border-emerald-200 bg-emerald-100 min-h-11 px-3 text-sm font-semibold text-emerald-700 transition hover:border-emerald-300 hover:text-emerald-800"
                     >
                       Aceptar
                     </button>

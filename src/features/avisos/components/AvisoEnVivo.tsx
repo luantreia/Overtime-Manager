@@ -24,7 +24,7 @@ export default function AvisoEnVivo() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 sm:bottom-auto sm:top-24"
     >
       {visible ? (
         <div className="pointer-events-auto w-full max-w-sm rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-card">

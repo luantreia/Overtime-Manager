@@ -16,13 +16,13 @@ const SinJugadorCTAs = () => (
     <div className="flex flex-col gap-3 sm:flex-row">
       <Link
         to="/mi-jugador/buscar"
-        className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-400"
+        className="min-h-11 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-400"
       >
         Buscar mi jugador
       </Link>
       <Link
         to="/mi-jugador/crear"
-        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+        className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
       >
         Crear mi jugador
       </Link>

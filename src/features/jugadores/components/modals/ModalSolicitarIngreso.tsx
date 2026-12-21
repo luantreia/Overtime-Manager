@@ -103,13 +103,13 @@ const ModalSolicitarIngreso: React.FC<Props> = ({ jugadorId, initialEquipoId, is
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Escribí el nombre del equipo..."
-              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="flex-1 rounded-lg border min-h-11 border-slate-300 px-3 py-2 text-base sm:text-sm"
             />
             <button
               type="button"
               disabled={loading}
               onClick={() => void buscar(query.trim())}
-              className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white"
+              className="min-h-11 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white"
             >
               Buscar
             </button>
@@ -118,7 +118,7 @@ const ModalSolicitarIngreso: React.FC<Props> = ({ jugadorId, initialEquipoId, is
             <select
               value={selectedEquipo ?? ''}
               onChange={(e) => setSelectedEquipo(e.target.value ?? undefined)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border min-h-11 border-slate-300 px-3 py-2 text-base sm:text-sm"
             >
               <option value="">Seleccioná un equipo…</option>
               {opciones.map((o) => (
@@ -145,8 +145,8 @@ const ModalSolicitarIngreso: React.FC<Props> = ({ jugadorId, initialEquipoId, is
         {/* role capture removed per request */}
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancelar</button>
-          <button type="button" onClick={handleSubmit} disabled={!selectedEquipo || submitting} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
+          <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm">Cancelar</button>
+          <button type="button" onClick={handleSubmit} disabled={!selectedEquipo || submitting} className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white">
             {submitting ? 'Enviando…' : 'Enviar solicitud'}
           </button>
         </div>

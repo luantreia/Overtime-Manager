@@ -34,18 +34,33 @@ export default function Navbar() {
   return (
     <header className="border-b border-slate-200 bg-white/70 backdrop-blur">
       <AvisoEnVivo />
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+
+      {/* Móvil: una sola fila compacta (~60 px) con jugador, equipo y campana. No lleva logo: en
+          360 px no entra junto a los selectores, y la barra inferior ya indica dónde estás. */}
+      <div className="flex items-center gap-2 px-4 py-2 lg:hidden">
+        <ContextoJugador compacto />
+        {isAuthenticated ? (
+          <CampanaAvisos />
+        ) : (
+          <NavLink to="/login" className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700">
+            Iniciar sesión
+          </NavLink>
+        )}
+      </div>
+
+      {/* Escritorio: marca, navegación y sesión en la barra superior. */}
+      <div className="mx-auto hidden max-w-6xl items-center justify-between gap-4 px-6 py-4 lg:flex">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 font-bold text-white shadow shadow-brand-500/40">
             OTM
           </span>
-          <div className="hidden sm:block">
+          <div>
             <p className="text-sm font-semibold text-slate-900">Overtime Manager</p>
             <p className="text-xs text-slate-500">Panel de Jugadores y Representantes</p>
           </div>
         </div>
 
-        <nav className="hidden flex-1 items-center justify-center gap-2 text-sm font-medium text-slate-600 lg:flex">
+        <nav className="flex flex-1 items-center justify-center gap-2 text-sm font-medium text-slate-600">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} className={navLinkClass}>
               <span className="inline-flex items-center gap-2">
@@ -60,7 +75,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="flex items-center gap-3">
           {isAuthenticated ? <CampanaAvisos /> : null}
           {isAuthenticated ? (
             <button
@@ -78,21 +93,11 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Contexto fijo en todos los anchos: jugador y equipo activos, para no operar sobre la
-          persona o el equipo equivocados. En móvil el login queda acá, porque en escritorio está arriba. */}
-      <div className="border-t border-slate-100 px-4 py-2 sm:px-6">
+      {/* Escritorio: contexto fijo (jugador y equipo activos), para no operar sobre la persona o el
+          equipo equivocados. */}
+      <div className="hidden border-t border-slate-100 px-6 py-2 lg:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <ContextoJugador />
-          {/* Móvil: la campana va en esta fila (visible sin abrir "Más"); en escritorio está arriba. */}
-          {isAuthenticated ? (
-            <div className="lg:hidden">
-              <CampanaAvisos />
-            </div>
-          ) : (
-            <NavLink to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-600 transition hover:text-brand-700 lg:hidden">
-              Iniciar sesión
-            </NavLink>
-          )}
         </div>
       </div>
     </header>

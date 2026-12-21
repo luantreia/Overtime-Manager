@@ -77,7 +77,7 @@ const PerfilPage = () => {
         <h2 id="cuenta-titulo" className="sr-only">Datos de la cuenta</h2>
 
         <section className="grid gap-6 md:grid-cols-2">
-          <form className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card" onSubmit={handlePerfilSubmit}>
+          <form className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-card" onSubmit={handlePerfilSubmit}>
             <h3 className="text-lg font-semibold text-slate-900">Datos personales</h3>
             <p className="mt-1 text-sm text-slate-500">Esta información se muestra en las áreas de gestión interna.</p>
 
@@ -106,14 +106,14 @@ const PerfilPage = () => {
               <button
                 type="submit"
                 disabled={savingPerfil}
-                className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-brand-400"
+                className="min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-brand-400"
               >
                 {savingPerfil ? 'Guardando…' : 'Guardar cambios'}
               </button>
             </div>
           </form>
 
-          <form className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card" onSubmit={handlePasswordSubmit}>
+          <form className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-card" onSubmit={handlePasswordSubmit}>
             <h3 className="text-lg font-semibold text-slate-900">Cambiar contraseña</h3>
             <p className="mt-1 text-sm text-slate-500">Usá una clave segura y distinta en cada temporada.</p>
 
@@ -144,7 +144,7 @@ const PerfilPage = () => {
               <button
                 type="submit"
                 disabled={savingPassword}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+                className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
               >
                 {savingPassword ? 'Actualizando…' : 'Actualizar contraseña'}
               </button>
@@ -156,7 +156,7 @@ const PerfilPage = () => {
           <button
             type="button"
             onClick={logout}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+            className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
           >
             Cerrar sesión
           </button>

@@ -32,7 +32,7 @@ const EquipoPage = () => {
           <button
             type="button"
             onClick={recargarEquipos}
-            className="mt-3 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+            className="mt-3 min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
           >
             Reintentar
           </button>

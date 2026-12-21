@@ -91,18 +91,18 @@ const BuscarMiJugadorPage = () => {
           </label>
           <input
             id="buscar-jugador"
-            type="search"
+            type="search" enterKeyHint="search"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             autoComplete="off"
             placeholder="Ej.: Juan Pérez"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+            className="w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
           />
         </div>
         <button
           type="submit"
           disabled={buscando}
-          className="self-end rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-400 disabled:cursor-not-allowed disabled:bg-brand-300"
+          className="min-h-11 self-end rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white hover:bg-brand-400 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
           {buscando ? 'Buscando…' : 'Buscar'}
         </button>
@@ -158,7 +158,7 @@ const BuscarMiJugadorPage = () => {
         <button
           type="button"
           onClick={() => navigate('/mi-jugador/crear')}
-          className="self-start font-semibold text-brand-600 underline hover:text-brand-700"
+          className="min-h-11 inline-flex items-center self-start font-semibold text-brand-600 underline hover:text-brand-700"
         >
           Crear mi jugador
         </button>

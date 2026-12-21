@@ -414,11 +414,11 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                     Pendiente
                   </span>
                   {(acciones.puedeCancelar || acciones.puedeAprobar || acciones.puedeRechazar) && (
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-2">
                       {acciones.puedeCancelar && !acciones.puedeAprobar && !acciones.puedeRechazar ? (
                         <button
                           onClick={() => handleCancelar(solicitud._id)}
-                          className="text-xs bg-slate-500 text-white px-2 py-1 rounded hover:bg-slate-600"
+                          className="min-h-11 px-3 text-sm bg-slate-500 text-white rounded-lg hover:bg-slate-600"
                           title="Cancelar solicitud"
                         >
                           Cancelar
@@ -428,7 +428,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                           {acciones.puedeAprobar && (
                             <button
                               onClick={() => handleAprobar(solicitud._id)}
-                              className="text-xs bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600"
+                              className="min-h-11 px-3 text-sm bg-green-500 text-white rounded-lg hover:bg-green-600"
                               title="Aprobar solicitud"
                             >
                               ✓
@@ -437,7 +437,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                           {acciones.puedeRechazar && (
                             <button
                               onClick={() => handleRechazar(solicitud._id)}
-                              className="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
+                              className="min-h-11 px-3 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600"
                               title="Rechazar solicitud"
                             >
                               ✗

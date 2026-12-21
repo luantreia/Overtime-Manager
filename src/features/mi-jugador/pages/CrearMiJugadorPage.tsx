@@ -15,7 +15,7 @@ import {
 } from '../services/miJugadorService';
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30';
+  'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30';
 
 const CrearMiJugadorPage = () => {
   const navigate = useNavigate();
@@ -147,7 +147,7 @@ const CrearMiJugadorPage = () => {
             id="crear-alias"
             type="text"
             name="alias"
-            autoComplete="off"
+            autoComplete="nickname"
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
             className={inputClass}
@@ -170,7 +170,7 @@ const CrearMiJugadorPage = () => {
           type="submit"
           disabled={enviando || crearBloqueado}
           aria-describedby={crearBloqueado ? 'crear-bloqueado-ayuda' : undefined}
-          className="w-full rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-400 disabled:cursor-not-allowed disabled:bg-brand-300"
+          className="min-h-11 w-full rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-400 disabled:cursor-not-allowed disabled:bg-brand-300"
         >
           {enviando ? 'Creando…' : 'Crear mi jugador'}
         </button>

@@ -39,7 +39,7 @@ const ResultadoJugador = ({ jugador, equipos, reclamando, onSoyYo, refButton }: 
         onClick={() => onSoyYo(jugador)}
         disabled={reclamando}
         aria-label={`Soy yo: reclamar el jugador ${jugador.nombre}`}
-        className="shrink-0 rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-400 disabled:cursor-not-allowed disabled:bg-brand-300"
+        className="min-h-11 shrink-0 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white hover:bg-brand-400 disabled:cursor-not-allowed disabled:bg-brand-300"
       >
         {reclamando ? 'Enviando…' : 'Soy yo'}
       </button>

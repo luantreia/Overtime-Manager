@@ -186,7 +186,7 @@ const GestionSection = () => {
           <button
             type="button"
             onClick={() => abrirSolicitud('usuario-crear-jugador')}
-            className="mt-4 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+            className="mt-4 min-h-11 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
           >
             Agregar jugador
           </button>
@@ -203,7 +203,7 @@ const GestionSection = () => {
           <button
             type="button"
             onClick={() => abrirSolicitud('usuario-crear-equipo')}
-            className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+            className="mt-4 min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700"
           >
             Agregar equipo
           </button>
@@ -224,13 +224,13 @@ const GestionSection = () => {
                       aria-label={`Link de invitación de ${j.nombre}`}
                       value={invitacionLinks[j.id]}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 sm:w-64"
+                      className="min-h-11 rounded-lg border border-slate-200 px-3 text-base sm:text-sm text-slate-600 sm:w-64"
                     />
                   )}
                   <button
                     type="button"
                     onClick={() => setAdminsDe(j)}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="min-h-11 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Administradores
                   </button>
@@ -238,7 +238,7 @@ const GestionSection = () => {
                     type="button"
                     onClick={() => handleGenerarInvitacion(j.id)}
                     disabled={generandoInvitacionId === j.id}
-                    className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                    className="min-h-11 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
                   >
                     {generandoInvitacionId === j.id ? 'Generando…' : invitacionLinks[j.id] ? 'Regenerar link' : 'Generar link de invitación'}
                   </button>

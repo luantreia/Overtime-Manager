@@ -40,11 +40,11 @@ const TengoLinkInvitacion = () => {
           placeholder="Pegá el link o el código"
           aria-describedby={error ? 'link-invitacion-error' : undefined}
           aria-invalid={error ? true : undefined}
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+          className="min-w-0 flex-1 rounded-lg min-h-11 border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
         />
         <button
           type="submit"
-          className="shrink-0 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
         >
           Continuar
         </button>

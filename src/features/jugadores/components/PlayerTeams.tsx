@@ -106,12 +106,12 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
                     <div className="text-xs text-slate-500">Rol: {contrato.rol || 'jugador'}</div>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3">
                   {contrato && onEditarContrato ? (
                     <button
                       type="button"
                       onClick={() => onEditarContrato(eq.id)}
-                      className="text-xs rounded px-2 py-1 bg-brand-50 text-brand-600 border border-brand-100"
+                      className="min-h-11 rounded-lg px-3 text-sm font-medium bg-brand-50 text-brand-600 border border-brand-100"
                     >
                       Editar contrato
                     </button>
@@ -126,7 +126,7 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
                       type="button"
                       onClick={() => setParaDejar({ contratoId: contrato._id, equipoNombre: eq.nombre })}
                       aria-label={`Dejar ${eq.nombre}`}
-                      className="rounded border border-rose-200 bg-white px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                      className="min-h-11 rounded-lg border border-rose-200 bg-white px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"
                     >
                       Dejar este equipo
                     </button>
@@ -160,7 +160,7 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
               maxLength={MOTIVO_MAX}
               rows={3}
               disabled={enviando}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base sm:text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           {errorBaja ? (
@@ -171,7 +171,7 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
               type="button"
               onClick={cerrar}
               disabled={enviando}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Cancelar
             </button>
@@ -179,7 +179,7 @@ const PlayerTeams: React.FC<Props> = ({ jugador, equipos = [], contratosPorEquip
               type="button"
               onClick={() => void confirmarBaja()}
               disabled={enviando}
-              className="rounded-lg bg-rose-700 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="min-h-11 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
             >
               {enviando ? 'Enviando…' : 'Pedir baja'}
             </button>

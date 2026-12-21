@@ -15,7 +15,7 @@ const optionClassName = (active: boolean) =>
  * - Uno: su nombre, sin selector.
  * - Ninguno: estado vacío con el siguiente paso.
  */
-const TeamSelector = () => {
+const TeamSelector = ({ compacto = false }: { compacto?: boolean } = {}) => {
   const { equipos, equipoSeleccionado, modoTodos, seleccionarEquipo, seleccionarTodos, loading, error } = useEquipo();
 
   const handleCambiar = (valor: string) => {
@@ -29,7 +29,7 @@ const TeamSelector = () => {
   const nombreActual = modoTodos ? 'Todos mis equipos' : equipoSeleccionado?.nombre ?? 'Seleccionar equipo';
 
   if (loading) {
-    return <div className="h-10 w-48 animate-pulse rounded-lg bg-slate-200" aria-label="Cargando equipos" />;
+    return <div className={`${compacto ? 'h-11 w-full' : 'h-10 w-48'} animate-pulse rounded-lg bg-slate-200`} aria-label="Cargando equipos" />;
   }
 
   if (error) {
@@ -38,6 +38,11 @@ const TeamSelector = () => {
         No pudimos cargar los equipos del jugador.
       </p>
     );
+  }
+
+  // En la barra compacta no entra la tarjeta del estado vacío: alcanza con una línea.
+  if (equipos.length === 0 && compacto) {
+    return <p className="truncate text-sm text-slate-500">Sin equipo</p>;
   }
 
   if (equipos.length === 0) {
@@ -59,15 +64,15 @@ const TeamSelector = () => {
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm text-slate-500" id="equipo-activo-label">
+    <div className={compacto ? 'flex min-w-0 flex-1 items-center' : 'flex items-center gap-3'}>
+      <span className={compacto ? 'sr-only' : 'text-sm text-slate-500'} id="equipo-activo-label">
         Equipo
       </span>
       <Listbox value={valorActual} onChange={handleCambiar}>
-        <div className="relative w-56">
+        <div className={compacto ? 'relative min-w-0 flex-1' : 'relative w-56'}>
           <Listbox.Button
             aria-labelledby="equipo-activo-label"
-            className="relative w-full cursor-pointer rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-10 text-left text-sm font-medium text-slate-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="relative w-full cursor-pointer rounded-lg border border-slate-200 bg-white min-h-11 py-2 pl-3 pr-10 text-left text-sm font-medium text-slate-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <span className="block truncate">{nombreActual}</span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-muted">
