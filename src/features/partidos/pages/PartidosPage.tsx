@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
-import { Select } from '../../../shared/components/ui';
 import { useJugador } from '../../../app/providers/JugadorContext';
-import { useEquipo, TODOS_LOS_EQUIPOS } from '../../../app/providers/EquipoContext';
+import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../services/partidoService';
-import ModalInformacionPartido from '../components/modals/ModalInformacionPartido';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 
@@ -27,8 +26,6 @@ const PartidosPage = () => {
     equipos,
     equipoSeleccionado,
     modoTodos,
-    seleccionarEquipo,
-    seleccionarTodos,
     loading: cargandoEquipos,
     error: errorEquipos,
     recargarEquipos,
@@ -38,8 +35,7 @@ const PartidosPage = () => {
   const [recientes, setRecientes] = useState<PartidoMapeado[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
-  const [infoModalAbierto, setInfoModalAbierto] = useState(false);
-  const [partidoInfoId, setPartidoInfoId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   // En modoTodos el contexto no tiene equipoSeleccionado: se consultan todos los equipos.
   const jugadorId = jugadorSeleccionado?.id;
@@ -116,22 +112,9 @@ const PartidosPage = () => {
     void refreshPartidos();
   }, [jugadorId, cargandoEquipos, refreshPartidos]);
 
+  // El detalle es una página propia (/partidos/:id), no un modal.
   const handleAbrirInformacion = (partidoId: string) => {
-    setPartidoInfoId(partidoId);
-    setInfoModalAbierto(true);
-  };
-
-  const handleCerrarInformacion = () => {
-    setInfoModalAbierto(false);
-    setPartidoInfoId(null);
-  };
-
-  const handleCambiarEquipo = (valor: string) => {
-    if (valor === TODOS_LOS_EQUIPOS) {
-      seleccionarTodos();
-      return;
-    }
-    seleccionarEquipo(valor);
+    navigate(`/partidos/${partidoId}`);
   };
 
   if (!jugadorSeleccionado) {
@@ -175,19 +158,6 @@ const PartidosPage = () => {
   );
 
   const sinEquipos = !cargandoEquipos && !errorEquipos && equipos.length === 0;
-
-  const selectorEquipo = equipos.length >= 2 ? (
-    <Select
-      id="partidos-equipo"
-      label="Equipo"
-      value={modoTodos ? TODOS_LOS_EQUIPOS : equipoSeleccionado?.id ?? ''}
-      onChange={(e) => handleCambiarEquipo(e.target.value)}
-      options={[
-        { value: TODOS_LOS_EQUIPOS, label: 'Todos mis equipos' },
-        ...equipos.map((e) => ({ value: e.id, label: e.nombre })),
-      ]}
-    />
-  ) : null;
 
   const contenidoListas = errorEquipos ? (
     <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-sm text-rose-700" role="alert">
@@ -263,15 +233,10 @@ const PartidosPage = () => {
     <div className="space-y-8">
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Partidos</h1>
-        <p className="text-sm text-slate-500">Partidos de {jugadorSeleccionado.nombre}</p>
-        {selectorEquipo}
+        <p className="text-sm text-slate-500">
+          Próximos partidos y resultados. Para cambiar de equipo, usá la barra de arriba.
+        </p>
       </header>
-
-      <ModalInformacionPartido
-        partidoId={partidoInfoId}
-        isOpen={infoModalAbierto && Boolean(partidoInfoId)}
-        onClose={handleCerrarInformacion}
-      />
 
       {contenidoListas}
     </div>

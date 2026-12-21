@@ -4,6 +4,7 @@ import EquipoPage from './features/equipo/pages/EquipoPage';
 import PlayerProfilePage from './features/jugadores/pages/PlayerProfilePage';
 import TemporadasPage from './features/competencias/pages/TemporadasPage';
 import PartidosPage from './features/partidos/pages/PartidosPage';
+import PartidoDetallePage from './features/partidos/pages/PartidoDetallePage';
 import EstadisticasPage from './features/estadisticas/pages/EstadisticasPage';
 import EntrenamientosPage from './features/entrenamientos/pages/EntrenamientosPage';
 import NotificacionesPage from './features/notificaciones/pages/NotificacionesPage';
@@ -34,10 +35,9 @@ const App = () => {
   const { pathname } = useLocation();
   const pantallaCompleta = RUTAS_SIN_CHROME.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`));
 
-  // EquipoProvider va dentro de JugadorProvider (index.tsx) y por encima de las rutas, así la
-  // selección de equipo sobrevive a la navegación.
+  // EquipoProvider va dentro de JugadorProvider (index.tsx) y envuelve también el Navbar: el
+  // contexto de jugador y equipo es uno solo, y sobrevive a la navegación.
   const rutas = (
-    <EquipoProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/olvide-password" element={<OlvidePasswordPage />} />
@@ -83,6 +83,14 @@ const App = () => {
             element={
               <ProtectedRoute>
                 <PartidosPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/partidos/:id"
+            element={
+              <ProtectedRoute>
+                <PartidoDetallePage />
               </ProtectedRoute>
             }
           />
@@ -136,15 +144,15 @@ const App = () => {
           />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
-    </EquipoProvider>
   );
 
   if (pantallaCompleta) {
-    return <FeatureFlagsProvider>{rutas}</FeatureFlagsProvider>;
+    return <FeatureFlagsProvider><EquipoProvider>{rutas}</EquipoProvider></FeatureFlagsProvider>;
   }
 
   return (
     <FeatureFlagsProvider>
+    <EquipoProvider>
     <div className="flex min-h-dvh flex-col bg-slate-50 pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0">
       <Navbar />
 
@@ -163,6 +171,7 @@ const App = () => {
           del contenido y el pie de página. Suma el safe-area porque la barra también lo hace. */}
       <MobileTabBar />
     </div>
+    </EquipoProvider>
     </FeatureFlagsProvider>
   );
 };

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { getTemporadasDelJugador } from '../services/temporadasService';
 import type { TemporadaJugador } from '../../../types';
+import TablaPosicionesFase from '../components/TablaPosicionesFase';
 const TemporadasPage = () => {
   const { jugadorSeleccionado } = useJugador();
   const [temporadas, setTemporadas] = useState<TemporadaJugador[]>([]);
@@ -169,6 +170,22 @@ const TemporadasPage = () => {
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-4 py-6 text-center text-sm text-slate-500">
           No participás en ninguna temporada actualmente.
         </div>
+      )}
+
+      {!loading && !error && temporadas.length > 0 && (
+        <section aria-labelledby="titulo-tablas" className="space-y-4">
+          <h2 id="titulo-tablas" className="text-lg font-semibold text-slate-900">Dónde está tu equipo</h2>
+          {temporadas.map((temporada) =>
+            temporada.id && temporada.equipo?.id ? (
+              <TablaPosicionesFase
+                key={`tabla-${temporada.id}-${temporada.equipo.id}`}
+                temporadaId={temporada.id}
+                equipoId={temporada.equipo.id}
+                temporadaNombre={temporada.nombre ?? 'Temporada'}
+              />
+            ) : null,
+          )}
+        </section>
       )}
     </div>
   );
