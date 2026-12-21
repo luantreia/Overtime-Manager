@@ -1,100 +1,82 @@
 import { useCallback, useEffect, useState } from 'react';
-import api from '../../../shared/api/client';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { getEquiposDelJugador } from '../../jugadores/services/jugadorEquipoService';
-import { getPartidos } from '../services/partidoService';
-import type { Partido, Equipo } from '../../../types';
-import { ModalPartidoAdmin } from '../components';
-import { useToken } from '../../../app/providers/AuthContext';
-// Crear partidos desde el flujo de jugador está deshabilitado (no permitimos crear amistosos aquí)
-import ModalAlineacionPartido from '../components/modals/ModalAlineacionPartido';
+import { getPartidos, type PartidoMapeado } from '../services/partidoService';
 import ModalInformacionPartido from '../components/modals/ModalInformacionPartido';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 
+// Inicio del día de hoy en hora local, para comparar con el instante real de cada partido.
+const inicioDeHoy = (): Date => {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  return hoy;
+};
+
+const inicioDelDia = (fecha: Date): Date => {
+  const copia = new Date(fecha);
+  copia.setHours(0, 0, 0, 0);
+  return copia;
+};
+
 const PartidosPage = () => {
-  const token = useToken();
   const { jugadorSeleccionado } = useJugador();
   const { addToast } = useToast();
-  const [equipos, setEquipos] = useState<Equipo[]>([]);
-  // eliminado: seleccionado no se usa en la UI
-  const [proximos, setProximos] = useState<Partido[]>([]);
-  const [recientes, setRecientes] = useState<Partido[]>([]);
-  const [partidoEquipoContext, setPartidoEquipoContext] = useState<Record<string, string>>({});
+  const [proximos, setProximos] = useState<PartidoMapeado[]>([]);
+  const [recientes, setRecientes] = useState<PartidoMapeado[]>([]);
   const [loading, setLoading] = useState(false);
-  const [modalAdminAbierto, setModalAdminAbierto] = useState(false);
-  const [partidoAdminId, setPartidoAdminId] = useState<string | null>(null);
-  const [alineacionModalAbierto, setAlineacionModalAbierto] = useState(false);
-  const [partidoAlineacionId, setPartidoAlineacionId] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [infoModalAbierto, setInfoModalAbierto] = useState(false);
   const [partidoInfoId, setPartidoInfoId] = useState<string | null>(null);
-  const [crearOpen, setCrearOpen] = useState(false);
-  const [visitanteId, setVisitanteId] = useState('');
-  const [fecha, setFecha] = useState('');
-  const [creating, setCreating] = useState(false);
 
   const refreshPartidos = useCallback(async () => {
     const jugadorId = jugadorSeleccionado?.id;
     if (!jugadorId) return;
     try {
       setLoading(true);
+      setErrorCarga(null);
       const equiposDelJugador = await getEquiposDelJugador(jugadorId);
-      setEquipos(equiposDelJugador);
 
-      // Obtener partidos por cada equipo y unirlos (sin duplicados).
-      // Además guardamos qué equipo del jugador se usó como contexto para cada partido
-      const partidosPorEquipoRaw = await Promise.all(
-        equiposDelJugador.map(async (eq) => {
-          const partidos = await getPartidos({ equipoId: eq.id });
-          return { equipoId: eq.id, partidos };
-        })
+      // Partidos de cada equipo del jugador, unidos sin duplicados.
+      const listas = await Promise.all(
+        equiposDelJugador.map((eq) => getPartidos({ equipoId: eq.id })),
       );
 
-      const partidosMap = new Map<string, Partido>();
-      const contextoMap: Record<string, string> = {};
-
-      partidosPorEquipoRaw.forEach(({ equipoId, partidos }) => {
-        partidos.forEach((p) => {
-          if (!partidosMap.has(p.id)) {
-            partidosMap.set(p.id, p);
-            contextoMap[p.id] = equipoId;
-          }
-        });
+      const partidosMap = new Map<string, PartidoMapeado>();
+      listas.flat().forEach((p) => {
+        if (!partidosMap.has(p.id)) partidosMap.set(p.id, p);
       });
 
-      const partidos = Array.from(partidosMap.values());
-      setPartidoEquipoContext(contextoMap);
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
-      const futuros: Partido[] = [];
-      const pasados: Partido[] = [];
+      const hoy = inicioDeHoy();
+      const futuros: PartidoMapeado[] = [];
+      const pasados: PartidoMapeado[] = [];
 
-      partidos.forEach((partido) => {
-        const fechaPartido = partido.fecha ? new Date(partido.fecha) : null;
-
-        if (!fechaPartido || Number.isNaN(fechaPartido.getTime())) {
+      partidosMap.forEach((partido) => {
+        const instante = new Date(partido.fechaISO);
+        // Fecha inválida: se muestra en próximos para no esconderlo.
+        if (Number.isNaN(instante.getTime())) {
           futuros.push(partido);
           return;
         }
-
-        const fechaComparacion = new Date(fechaPartido);
-        fechaComparacion.setHours(0, 0, 0, 0);
-
-        if (fechaComparacion.getTime() >= hoy.getTime()) {
+        if (inicioDelDia(instante).getTime() >= hoy.getTime()) {
           futuros.push(partido);
         } else {
           pasados.push(partido);
         }
       });
 
-      futuros.sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
-      pasados.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+      const tiempo = (p: PartidoMapeado) => new Date(p.fechaISO).getTime();
+      futuros.sort((a, b) => tiempo(a) - tiempo(b));
+      pasados.sort((a, b) => tiempo(b) - tiempo(a));
 
       setProximos(futuros);
       setRecientes(pasados);
     } catch (error) {
       console.error(error);
+      setProximos([]);
+      setRecientes([]);
+      setErrorCarga('No pudimos cargar los partidos del jugador.');
       addToast({ type: 'error', title: 'Error', message: 'No pudimos cargar los partidos del jugador.' });
     } finally {
       setLoading(false);
@@ -106,18 +88,12 @@ const PartidosPage = () => {
     if (!jugadorId) {
       setProximos([]);
       setRecientes([]);
-      setEquipos([]);
+      setErrorCarga(null);
       return;
     }
 
     void refreshPartidos();
   }, [jugadorSeleccionado?.id, refreshPartidos]);
-
-
-  const handleCerrarAlineacion = () => {
-    setAlineacionModalAbierto(false);
-    setPartidoAlineacionId(null);
-  };
 
   const handleAbrirInformacion = (partidoId: string) => {
     setPartidoInfoId(partidoId);
@@ -128,8 +104,6 @@ const PartidosPage = () => {
     setInfoModalAbierto(false);
     setPartidoInfoId(null);
   };
-
-  // eliminado: handler sin uso real en la UI
 
   if (!jugadorSeleccionado) {
     return (
@@ -142,95 +116,41 @@ const PartidosPage = () => {
     );
   }
 
-  const handleCrearAmistoso = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!equipos.length) return;
-    try {
-      setCreating(true);
-      await api.crearAmistoso({ localEquipoId: equipos[0].id, visitanteEquipoId: visitanteId, fecha, tipo: 'amistoso' });
-      setVisitanteId('');
-      setFecha('');
-      setCrearOpen(false);
-      await refreshPartidos();
-      addToast({ type: 'success', title: 'Partido creado', message: 'Amistoso agregado.' });
-    } catch (err: any) {
-      addToast({ type: 'error', title: 'Error', message: err.message || 'No se pudo crear el amistoso' });
-    } finally {
-      setCreating(false);
-    }
-  };
+  const botonDatos = (partidoId: string, nombre?: string) => (
+    <button
+      type="button"
+      onClick={() => handleAbrirInformacion(partidoId)}
+      aria-label={nombre ? `Ver datos del partido contra ${nombre}` : 'Ver datos del partido'}
+      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+    >
+      <DocumentTextIcon className="h-3.5 w-3.5" aria-hidden="true" />
+      Datos
+    </button>
+  );
+
+  const estadoVacio = (texto: string) => (
+    <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">{texto}</p>
+  );
+
+  const estadoError = (
+    <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-sm text-rose-700" role="alert">
+      <p>{errorCarga}</p>
+      <button
+        type="button"
+        onClick={() => void refreshPartidos()}
+        className="mt-3 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+      >
+        Reintentar
+      </button>
+    </div>
+  );
 
   return (
     <div className="space-y-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Partidos</h1>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500">Programación y resultados relacionados al jugador.</p>
-          {equipos.length ? (
-            <button
-              type="button"
-              onClick={() => setCrearOpen((o) => !o)}
-              className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
-            >
-              {crearOpen ? 'Cancelar' : 'Crear Amistoso'}
-            </button>
-          ) : null}
-        </div>
+        <p className="text-sm text-slate-500">Programación y resultados relacionados al jugador.</p>
       </header>
-
-      {crearOpen && (
-        <form onSubmit={handleCrearAmistoso} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-slate-700">Nuevo amistoso</h2>
-          <div className="flex flex-wrap gap-2">
-            <input
-              required
-              value={visitanteId}
-              onChange={(e) => setVisitanteId(e.target.value)}
-              placeholder="ID equipo visitante"
-              className="flex-1 rounded border border-slate-300 px-2 py-1 text-sm"
-            />
-            <input
-              type="datetime-local"
-              required
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
-              className="rounded border border-slate-300 px-2 py-1 text-sm"
-            />
-            <button
-              disabled={creating}
-              className="rounded bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
-            >{creating ? 'Creando…' : 'Guardar'}</button>
-          </div>
-          <p className="text-xs text-slate-500">El equipo local será tu primer equipo asociado.</p>
-        </form>
-      )}
-
-      {modalAdminAbierto && partidoAdminId ? (
-        <ModalPartidoAdmin
-          partidoId={partidoAdminId}
-          token={token ?? ''}
-          onClose={() => {
-            setModalAdminAbierto(false);
-            setPartidoAdminId(null);
-          }}
-          onPartidoEliminado={() => {
-            setModalAdminAbierto(false);
-            setPartidoAdminId(null);
-            void refreshPartidos();
-          }}
-          equipoId={partidoAdminId ? partidoEquipoContext[partidoAdminId] : equipos[0]?.id}
-        />
-      ) : null}
-
-      <ModalAlineacionPartido
-        partidoId={partidoAlineacionId ?? ''}
-        equipoId={partidoAlineacionId ? partidoEquipoContext[partidoAlineacionId] : equipos[0]?.id}
-        isOpen={alineacionModalAbierto && Boolean(partidoAlineacionId)}
-        onClose={handleCerrarAlineacion}
-        onSaved={() => {
-          handleCerrarAlineacion();
-        }}
-      />
 
       <ModalInformacionPartido
         partidoId={partidoInfoId}
@@ -250,31 +170,20 @@ const PartidosPage = () => {
                 <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
               ))}
             </div>
+          ) : errorCarga ? (
+            estadoError
           ) : proximos.length ? (
             <div className="space-y-4">
               {proximos.map((partido) => (
                 <PartidoCard
                   key={partido.id}
                   partido={partido}
-                  actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleAbrirInformacion(partido.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                      >
-                        <DocumentTextIcon className="h-3.5 w-3.5" />
-                        Datos
-                      </button>
-                    </>
-                  }
+                  actions={botonDatos(partido.id, partido.rival)}
                 />
               ))}
             </div>
           ) : (
-            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">
-              No hay partidos pendientes.
-            </p>
+            estadoVacio('No hay partidos pendientes.')
           )}
         </div>
 
@@ -289,6 +198,8 @@ const PartidosPage = () => {
                 <div key={index} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
               ))}
             </div>
+          ) : errorCarga ? (
+            estadoError
           ) : recientes.length ? (
             <div className="space-y-4">
               {recientes.slice(0, 10).map((partido) => (
@@ -296,30 +207,15 @@ const PartidosPage = () => {
                   key={partido.id}
                   partido={partido}
                   variante="resultado"
-                  actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleAbrirInformacion(partido.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                      >
-                        <DocumentTextIcon className="h-3.5 w-3.5" />
-                        Datos
-                      </button>
-                    </>
-                  }
+                  actions={botonDatos(partido.id, partido.rival)}
                 />
               ))}
             </div>
           ) : (
-            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">
-              No hay resultados registrados.
-            </p>
+            estadoVacio('No hay resultados registrados.')
           )}
         </div>
       </section>
-      
-      {/* Crear partidos deshabilitado en vista jugador - no renderizamos ModalCrearPartido aquí. */}
     </div>
   );
 };

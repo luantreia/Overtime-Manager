@@ -323,7 +323,7 @@ export const useEstadisticasModal = (partidoId: string, _token: string): UseEsta
     } finally {
       setLoading(false);
     }
-  }, [partidoId]);
+  }, [addToast, partidoId]);
 
   const cambiarEstadistica = (
     jugadorPartidoId: string,

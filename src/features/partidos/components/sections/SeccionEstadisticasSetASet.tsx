@@ -9,56 +9,63 @@ interface SetPartidoResumen {
   ganadorSet: string;
 }
 
-interface PartidoConSets {
-  sets?: SetPartidoResumen[];
-}
+const ETIQUETAS_ESTADO_SET: Record<string, string> = {
+  en_juego: 'En juego',
+  finalizado: 'Finalizado',
+};
 
+const etiquetaEstadoSet = (estado: string): string => ETIQUETAS_ESTADO_SET[estado] ?? estado;
+
+// Solo lectura: el jugador ve los sets y sus estadísticas, no los carga.
 interface SeccionEstadisticasSetASetProps {
-  partido: PartidoConSets;
-  onAbrirCaptura?: (numeroSet?: number) => void;
-  onAbrirGestionSets?: () => void;
+  sets?: SetPartidoResumen[];
+  nombreLocal?: string;
+  nombreVisitante?: string;
 }
 
-export const SeccionEstadisticasSetASet: FC<SeccionEstadisticasSetASetProps> = ({ partido, onAbrirCaptura, onAbrirGestionSets }) => {
+export const SeccionEstadisticasSetASet: FC<SeccionEstadisticasSetASetProps> = ({
+  sets = [],
+  nombreLocal = 'Local',
+  nombreVisitante = 'Visitante',
+}) => {
   const [setsExpandidos, setSetsExpandidos] = useState<Record<string, boolean>>({});
+
+  const etiquetaGanador = (ganador: string): string => {
+    switch (ganador) {
+      case 'local':
+        return nombreLocal;
+      case 'visitante':
+        return nombreVisitante;
+      case 'empate':
+        return 'Empate';
+      case 'pendiente':
+        return 'Pendiente';
+      default:
+        return ganador;
+    }
+  };
 
   return (
     <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <div className="min-w-0">
-          <h4 className="text-lg font-semibold text-purple-800">🎯 Estadísticas Set a Set</h4>
-          <p className="text-sm text-purple-700">Análisis detallado de cada set individual del partido</p>
-        </div>
-
-        {onAbrirGestionSets && (
-          <button
-            type="button"
-            className="flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-semibold text-white bg-purple-600 rounded hover:bg-purple-700 transition-colors self-start sm:self-auto"
-            onClick={() => onAbrirGestionSets()}
-            title="Gestionar sets"
-          >
-            <span>Gestionar sets</span>
-          </button>
-        )}
+      <div className="mb-4 min-w-0">
+        <h4 className="text-lg font-semibold text-purple-800">Estadísticas set a set</h4>
+        <p className="text-sm text-purple-700">Detalle de cada set del partido</p>
       </div>
-      {partido.sets && partido.sets.length > 0 ? (
+      {sets.length > 0 ? (
         <div className="space-y-3">
-          {partido.sets.map(set => {
-            const isExpanded = setsExpandidos[set._id];
+          {sets.map((set) => {
+            const isExpanded = Boolean(setsExpandidos[set._id]);
 
             return (
               <div key={set._id} className="bg-white rounded border">
-                {/* Header del set */}
                 <div
-                  className="flex flex-col sm:flex-row justify-between items-center gap-2 sm:gap-4 p-3 cursor-pointer hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-                  {...accionable(() => setSetsExpandidos(prev => ({
-                    ...prev,
-                    [set._id]: !prev[set._id]
-                  })))}
-                  aria-expanded={!!setsExpandidos[set._id]}
+                  className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 p-3 cursor-pointer hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+                  {...accionable(() => setSetsExpandidos((prev) => ({ ...prev, [set._id]: !prev[set._id] })))}
+                  aria-expanded={isExpanded}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <svg
+                      aria-hidden="true"
                       className={`w-5 h-5 text-slate-500 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
                       fill="none"
                       stroke="currentColor"
@@ -68,27 +75,14 @@ export const SeccionEstadisticasSetASet: FC<SeccionEstadisticasSetASetProps> = (
                     </svg>
                     <span className="font-medium text-lg">Set {set.numeroSet}</span>
                     <span className="text-sm text-slate-600">
-                      Estado: <span className="font-medium">{set.estadoSet}</span>
+                      Estado: <span className="font-medium">{etiquetaEstadoSet(set.estadoSet)}</span>
                     </span>
                     <span className="text-sm text-slate-600">
-                      Ganador: <span className="font-medium">{set.ganadorSet}</span>
+                      Ganador: <span className="font-medium">{etiquetaGanador(set.ganadorSet)}</span>
                     </span>
                   </div>
-                  {onAbrirCaptura && (
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-purple-600 rounded hover:bg-purple-700 transition-colors"
-                      onClick={event => {
-                        event.stopPropagation();
-                        onAbrirCaptura(set.numeroSet);
-                      }}
-                    >
-                      <span>Capturar estadísticas</span>
-                    </button>
-                  )}
                 </div>
 
-                {/* Estadísticas expandidas */}
                 {isExpanded && (
                   <div className="border-t px-3 pb-3 space-y-3">
                     <GraficoEstadisticasSet setId={set._id} />
@@ -99,9 +93,8 @@ export const SeccionEstadisticasSetASet: FC<SeccionEstadisticasSetASetProps> = (
           })}
         </div>
       ) : (
-        <p className="text-slate-600">No hay sets creados aún. Crea sets para ver estadísticas detalladas.</p>
+        <p className="text-slate-600">Todavía no hay sets registrados para este partido.</p>
       )}
     </div>
   );
 };
-

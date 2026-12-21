@@ -1,6 +1,6 @@
 import type { SetPartidoEstadoSet } from '../../../shared/types/modelos.generado';
 import { authFetch } from '../../../shared/utils/authFetch';
-import type { Partido, JugadorPartido, Competencia } from '../../../types';
+import type { Partido, Competencia } from '../../../types';
 import { isValidObjectId, InvalidObjectIdError } from '../../../shared/utils/validateObjectId';
 
 type PartidoQuery = {
@@ -11,67 +11,13 @@ type PartidoQuery = {
   competenciaId?: string;
 };
 
-type PartidoUpdatePayload = {
-  estado?: Partido['estado'] | BackendPartido['estado'];
-  escenario?: Partido['escenario'];
-  ubicacion?: string;
-  fecha?: string;
-  hora?: string;
-  nombrePartido?: string;
-  marcadorLocal?: number;
-  marcadorVisitante?: number;
-  marcadorModificadoManualmente?: boolean;
-  modalidad?: string;
-  categoria?: string;
-  competencia?: string | BackendCompetencia;
-};
-
-type PartidoCreatePayload = {
-  equipoId: string;
-  rival: string;
-  fecha: string;
-  hora?: string;
-  escenario?: string;
-  rivalId: string;
-  modalidad: 'Foam' | 'Cloth';
-  categoria: 'Masculino' | 'Femenino' | 'Mixto' | 'Libre';
-};
-
-type AlineacionPayload = {
-  jugadores: Array<{
-    jugadorId: string;
-    rol: 'jugador' | 'entrenador';
-  }>;
-};
-
-type AsistenciaPayload = {
-  confirmoAsistencia: boolean;
-  notas?: string;
-};
-
-export type JugadorSimple = {
-  _id?: string;
-  nombre?: string;
-  apellido?: string;
-  alias?: string;
-  name?: string;
-  fullName?: string;
+export type PartidoMapeado = Partido & {
+  // Instante original (ISO UTC) tal como lo devuelve el backend. Usar este campo para comparar
+  // fechas: `fecha` y `hora` ya están expresados en hora local.
+  fechaISO: string;
 };
 
 export type EquipoReferencia = string | { _id: string };
-
-export interface JugadorPartidoResumen {
-  _id: string;
-  jugador: JugadorSimple | string;
-  equipo: EquipoReferencia;
-}
-
-export type JugadorPartidoCreatePayload = {
-  partido: string;
-  jugador: string;
-  equipo: string;
-  creadoPor?: string;
-};
 
 export type PartidoDetallado = BackendPartido & {
   marcadorModificadoManualmente?: boolean;
@@ -87,21 +33,12 @@ export type SetPartido = {
   partido: string;
   numeroSet: number;
   estadoSet: SetPartidoEstadoSet;
-  ganadorSet: 'local' | 'visitante' | 'pendiente' | string;
+  ganadorSet: 'local' | 'visitante' | 'empate' | 'pendiente' | string;
   estadisticas?: unknown;
   creadoPor?: string;
   marcadorLocal?: number;
   marcadorVisitante?: number;
 };
-
-export type CrearSetPayload = {
-  partido: string;
-  numeroSet: number;
-  estadoSet?: SetPartido['estadoSet'];
-  ganadorSet?: SetPartido['ganadorSet'];
-};
-
-export type ActualizarSetPayload = Partial<Omit<SetPartido, '_id' | 'partido' | 'numeroSet'>>;
 
 type BackendCompetencia = {
   _id: string;
@@ -204,7 +141,16 @@ export const mapEstadoPartidoToBackend = (
   }
 };
 
-const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido => {
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// Fecha y hora en la zona local del navegador. No usar `split('T')` sobre el ISO: eso da la
+// fecha y la hora en UTC y corre los partidos (en Argentina, UTC-3, un partido de las 19:00
+// aparecía a las 22:00 y los de la noche caían al día siguiente).
+const fechaLocal = (fecha: Date): string =>
+  `${fecha.getFullYear()}-${pad2(fecha.getMonth() + 1)}-${pad2(fecha.getDate())}`;
+const horaLocal = (fecha: Date): string => `${pad2(fecha.getHours())}:${pad2(fecha.getMinutes())}`;
+
+const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): PartidoMapeado => {
   const competencia = mapCompetencia(partido.competencia);
   const local = mapEquipoNombre(partido.equipoLocal);
   const visitante = mapEquipoNombre(partido.equipoVisitante);
@@ -214,9 +160,10 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 
   const estado = mapEstadoPartido(partido.estado);
 
-  const fechaOriginal = partido.fecha;
-  const [fechaISO, horaISO] = fechaOriginal.includes('T') ? fechaOriginal.split('T') : [fechaOriginal, undefined];
-  const hora = horaISO ? horaISO.replace('Z', '').slice(0, 5) : undefined;
+  const instante = new Date(partido.fecha);
+  const fechaValida = !Number.isNaN(instante.getTime());
+  const fecha = fechaValida ? fechaLocal(instante) : partido.fecha;
+  const hora = fechaValida ? horaLocal(instante) : undefined;
 
   let rivalNombre = visitante?.nombre ?? local?.nombre ?? partido.nombrePartido ?? 'Rival';
   if (esLocal && visitante?.nombre) {
@@ -240,14 +187,15 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     ? partido.marcadorLocal ?? 0
     : partido.marcadorVisitante ?? 0;
 
-  const mapped: Partido = {
+  const mapped: PartidoMapeado = {
     id: partido._id,
-    fecha: fechaISO,
+    fecha,
     hora,
     rival: rivalNombre,
     estado,
     escenario: partido.ubicacion,
     competencia,
+    fechaISO: partido.fecha,
   };
 
   if (estado === 'finalizado') {
@@ -260,7 +208,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
   return mapped;
 };
 
-export const getPartidos = async ({ equipoId, estado, competenciaId }: PartidoQuery): Promise<Partido[]> => {
+export const getPartidos = async ({ equipoId, estado, competenciaId }: PartidoQuery): Promise<PartidoMapeado[]> => {
   const params = new URLSearchParams();
   if (equipoId) params.set('equipo', equipoId);
   const estadoBackend = estado ? mapEstadoPartidoToBackend(estado) : undefined;
@@ -275,161 +223,18 @@ export const getPartidos = async ({ equipoId, estado, competenciaId }: PartidoQu
   return partidos.map((partido) => mapPartido(partido, equipoId));
 };
 
-export const getPartido = async (partidoId: string, equipoId?: string): Promise<Partido> => {
-  if (!isValidObjectId(partidoId)) {
-    throw new InvalidObjectIdError('ID inválido (cliente)');
-  }
-
-  const partido = await authFetch<BackendPartido>(`/partidos/${partidoId}`);
-  return mapPartido(partido, equipoId);
-};
-
-export const crearPartidoAmistoso = async (payload: PartidoCreatePayload): Promise<Partido> => {
-  const partido = await authFetch<BackendPartido>('/partidos', {
-    method: 'POST',
-    body: {
-      equipo: payload.equipoId,
-      equipoLocal: payload.equipoId,
-      rival: payload.rival,
-      equipoVisitante: payload.rivalId,
-      fecha: payload.fecha,
-      hora: payload.hora,
-      escenario: payload.escenario,
-      tipo: 'amistoso',
-      modalidad: payload.modalidad,
-      categoria: payload.categoria,
-    },
-  });
-
-  return mapPartido(partido, payload.equipoId);
-};
-
-export const actualizarPartido = async (
-  partidoId: string,
-  payload: PartidoUpdatePayload,
-  equipoId?: string
-): Promise<Partido> => {
-  const body: Record<string, unknown> = { ...payload };
-
-  if (payload.estado !== undefined) {
-    body.estado = mapEstadoPartidoToBackend(payload.estado);
-  }
-
-  if (payload.escenario !== undefined && payload.ubicacion === undefined) {
-    body.ubicacion = payload.escenario;
-  }
-
-  delete body.escenario;
-
-  const partido = await authFetch<BackendPartido>(`/partidos/${partidoId}`, {
-    method: 'PUT',
-    body,
-  });
-
-  return mapPartido(partido, equipoId);
-};
-
-export const getAlineacion = (partidoId: string) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<JugadorPartido[]>(`/jugador-partido?partido=${partidoId}`)
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const guardarAlineacion = (partidoId: string, payload: AlineacionPayload) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<JugadorPartido[]>(`/jugador-partido/${partidoId}`, {
-        method: 'PUT',
-        body: payload,
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const registrarAsistencia = (jugadorPartidoId: string, payload: AsistenciaPayload) =>
-  (isValidObjectId(jugadorPartidoId)
-    ? authFetch<JugadorPartido>(`/jugador-partido/${jugadorPartidoId}/asistencia`, {
-        method: 'PATCH',
-        body: payload,
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const crearJugadorPartido = (payload: JugadorPartidoCreatePayload) =>
-  authFetch<JugadorPartidoResumen>('/jugador-partido', {
-    method: 'POST',
-    body: payload,
-  });
-
-export const eliminarJugadorPartido = (jugadorPartidoId: string) =>
-  (isValidObjectId(jugadorPartidoId)
-    ? authFetch<void>(`/jugador-partido/${jugadorPartidoId}`, { method: 'DELETE' })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const obtenerJugadoresDePartido = (partidoId: string) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<JugadorPartidoResumen[]>(`/jugador-partido?partido=${partidoId}`)
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const actualizarEstadisticasEquipoPartido = (
-  partidoId: string,
-  equipoId: string,
-  creadoPor: string = 'usuario',
-) =>
-  authFetch<void>(`/estadisticas/equipo-partido/actualizar`, {
-    method: 'POST',
-    body: {
-      partidoId,
-      equipoId,
-      creadoPor,
-    },
-  });
-
 export const getPartidoDetallado = (partidoId: string) =>
-  (isValidObjectId(partidoId) ? authFetch<PartidoDetallado>(`/partidos/${partidoId}`) : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
+  (isValidObjectId(partidoId)
+    ? authFetch<PartidoDetallado>(`/partidos/${partidoId}`)
+    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
 
 export const obtenerSetsDePartido = (partidoId: string) =>
   (isValidObjectId(partidoId)
     ? authFetch<SetPartido[]>(`/set-partido?partido=${partidoId}`)
     : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
 
-export const crearSetPartido = (partidoId: string, payload: Omit<CrearSetPayload, 'partido'>) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<SetPartido>('/set-partido', {
-        method: 'POST',
-        body: { ...payload, partido: partidoId },
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const actualizarSetPartido = (setId: string, payload: ActualizarSetPayload) =>
-  (isValidObjectId(setId)
-    ? authFetch<SetPartido>(`/set-partido/${setId}`, {
-        method: 'PUT',
-        body: payload,
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const eliminarSetPartido = (setId: string) =>
-  (isValidObjectId(setId)
-    ? authFetch<void>(`/set-partido/${setId}`, { method: 'DELETE' })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const recalcularMarcadorPartido = (partidoId: string) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<PartidoDetallado>(`/partidos/${partidoId}/recalcular-marcador`, { method: 'PUT' })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const eliminarPartido = (partidoId: string) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<{ message: string }>(`/partidos/${partidoId}`, { method: 'DELETE' })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
-export const actualizarModoEstadisticasPartido = (
-  partidoId: string,
-  modo: 'manual' | 'automatico',
-) =>
-  (isValidObjectId(partidoId)
-    ? authFetch<PartidoDetallado>(`/partidos/${partidoId}`, {
-        method: 'PUT',
-        body: { modoEstadisticas: modo },
-      })
-    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
-
+// Usado por EstadisticasGeneralesPartido (features/estadisticas). Cambia el modo de visualización
+// que el backend exige en PUT /partidos/:id.
 export const actualizarModoVisualizacionPartido = (
   partidoId: string,
   modo: 'manual' | 'automatico',
@@ -441,60 +246,14 @@ export const actualizarModoVisualizacionPartido = (
       })
     : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
 
-export const editarPartido = actualizarPartido;
-
-// --- Estadisticas Jugador Set ---
-export type EstadisticasJugadorSet = {
-  _id: string;
-  set: string;
-  jugadorPartido: string;
-  jugador: string;
-  equipo: string;
-  throws: number;
-  hits: number;
-  outs: number;
-  catches: number;
-};
-
-export const obtenerEstadisticasJugadorSet = (query: {
-  set?: string;
-  jugadorPartido?: string;
-  jugador?: string;
-  equipo?: string;
-}) => {
-  const params = new URLSearchParams();
-  if (query.set) params.set('set', query.set);
-  if (query.jugadorPartido) params.set('jugadorPartido', query.jugadorPartido);
-  if (query.jugador) params.set('jugador', query.jugador);
-  if (query.equipo) params.set('equipo', query.equipo);
-  return authFetch<EstadisticasJugadorSet[]>(`/estadisticas/jugador-set?${params.toString()}`);
-};
-
-export const crearEstadisticaJugadorSet = (payload: {
-  set: string;
-  jugadorPartido: string;
-  jugador: string;
-  equipo: string;
-  throws?: number;
-  hits?: number;
-  outs?: number;
-  catches?: number;
-}) =>
-  authFetch<EstadisticasJugadorSet>(`/estadisticas/jugador-set`, {
-    method: 'POST',
-    body: payload,
-  });
-
-export const actualizarEstadisticaJugadorSet = (
-  id: string,
-  payload: Partial<Pick<EstadisticasJugadorSet, 'throws' | 'hits' | 'outs' | 'catches'>>,
+// Usado por EstadisticasGeneralesPartido (features/estadisticas).
+export const actualizarModoEstadisticasPartido = (
+  partidoId: string,
+  modo: 'manual' | 'automatico',
 ) =>
-  authFetch<EstadisticasJugadorSet>(`/estadisticas/jugador-set/${id}`, {
-    method: 'PUT',
-    body: payload,
-  });
-
-export const eliminarEstadisticaJugadorSet = (id: string) =>
-  authFetch<{ mensaje: string }>(`/estadisticas/jugador-set/${id}`, {
-    method: 'DELETE',
-  });
+  (isValidObjectId(partidoId)
+    ? authFetch<PartidoDetallado>(`/partidos/${partidoId}`, {
+        method: 'PUT',
+        body: { modoEstadisticas: modo },
+      })
+    : Promise.reject(new InvalidObjectIdError('ID inválido (cliente)')));
