@@ -39,7 +39,10 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick }: Partid
     ? formatDate(partido.fecha)
     : 'Fecha no disponible';
 
-  const estado = partido.estado || 'programado';
+  // El mapper de partidos usa los estados de UI (pendiente / confirmado); acá se llevan a los del
+  // backend, que es lo que tienen los badges.
+  const estadoUi = partido.estado || 'programado';
+  const estado = estadoUi === 'pendiente' ? 'programado' : estadoUi === 'confirmado' ? 'en_juego' : estadoUi;
   const badge = badgeStyles[estado as keyof typeof badgeStyles] || badgeStyles.programado;
   const mostrarMarcador = estado === 'finalizado' || estado === 'en_juego' || estado === 'suspendido';
 

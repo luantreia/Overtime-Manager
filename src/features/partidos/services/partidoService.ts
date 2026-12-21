@@ -48,6 +48,7 @@ type BackendCompetencia = {
 type BackendEquipoRef = {
   _id: string;
   nombre?: string;
+  escudo?: string;
 };
 
 export type EquipoRef = BackendEquipoRef | string | null | undefined;
@@ -94,12 +95,14 @@ const mapCompetencia = (data?: BackendPartido['competencia']): Competencia | und
   };
 };
 
-const mapEquipoNombre = (equipo?: BackendEquipoRef | string): { id: string; nombre: string } | undefined => {
+const mapEquipoNombre = (
+  equipo?: BackendEquipoRef | string,
+): { id: string; nombre: string; escudo?: string } | undefined => {
   if (!equipo) return undefined;
   if (typeof equipo === 'string') {
     return { id: equipo, nombre: 'Equipo' };
   }
-  return { id: equipo._id, nombre: equipo.nombre ?? 'Equipo' };
+  return { id: equipo._id, nombre: equipo.nombre ?? 'Equipo', escudo: equipo.escudo };
 };
 
 export const mapEstadoPartido = (estado?: BackendPartido['estado']): Partido['estado'] => {
@@ -187,11 +190,21 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     ? partido.marcadorLocal ?? 0
     : partido.marcadorVisitante ?? 0;
 
+  // El marcador del backend vale 0 por default también en partidos no jugados. Solo se expone
+  // cuando el partido ya se jugó o se está jugando; si no, la tarjeta muestra "vs".
+  const tieneMarcador = partido.estado === 'en_juego' || partido.estado === 'finalizado' || partido.estado === 'suspendido';
+
   const mapped: PartidoMapeado = {
     id: partido._id,
     fecha,
     hora,
     rival: rivalNombre,
+    // La tarjeta compartida (PartidoCard) lee equipoLocal/equipoVisitante y los marcadores con
+    // esos nombres. Sin estos campos mostraba "Local"/"Visitante" y 0-0.
+    equipoLocal: local ? { _id: local.id, nombre: local.nombre, escudo: local.escudo } : undefined,
+    equipoVisitante: visitante ? { _id: visitante.id, nombre: visitante.nombre, escudo: visitante.escudo } : undefined,
+    marcadorLocal: tieneMarcador ? partido.marcadorLocal ?? 0 : undefined,
+    marcadorVisitante: tieneMarcador ? partido.marcadorVisitante ?? 0 : undefined,
     estado,
     escenario: partido.ubicacion,
     competencia,
