@@ -12,7 +12,7 @@ const ABREVIATURA: Record<keyof Totales, { corta: string; larga: string }> = {
 
 /** T / H / O / C en una fila. El nombre completo queda en el título para lector de pantalla. */
 export const TotalesLinea = ({ totales, destacado }: { totales: Totales; destacado?: boolean }) => (
-  <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums ${destacado ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
+  <ul className={`flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums${destacado ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
     {CAMPOS.map((c) => (
       <li key={c}>
         <abbr title={ABREVIATURA[c].larga} className="no-underline text-xs text-slate-500">{ABREVIATURA[c].corta}</abbr>{' '}
@@ -48,16 +48,16 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
   const referencia = oficial ?? equipo;
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-slate-500">
+    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+      <header className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">
             {fila.fecha ? formatDate(fila.fecha) : 'Sin fecha'}
             {fila.competencia ? ` · ${fila.competencia}` : ''}
           </p>
-          <h3 className="mt-0.5 truncate text-base font-semibold text-slate-900">{fila.nombre}</h3>
+          <h3 className="mt-0.5 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h3>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${CHIP_FUENTE[claveFuente]}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-center text-xs font-semibold ${CHIP_FUENTE[claveFuente]}`}>
           {etiquetaFuente(fuente)}
         </span>
       </header>
@@ -94,7 +94,7 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
 const Acciones = ({ fila, mis }: { fila: PartidoUnificado; mis: MisNumerosApi }) => {
   const { propia } = fila;
   const boton =
-    'inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-sm font-semibold transition disabled:opacity-50';
+    'inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition disabled:opacity-50';
 
   if (!propia) {
     return (
@@ -111,7 +111,7 @@ const Acciones = ({ fila, mis }: { fila: PartidoUnificado; mis: MisNumerosApi })
 
   const pendiente = propia.aporte?.estado === 'pendiente';
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
       <button
         type="button"
         disabled={mis.ocupado}

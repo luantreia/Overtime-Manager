@@ -18,8 +18,12 @@ interface Props {
  * Cada chip tiene 44 px de alto. Los totales y el hero se recalculan con la opción elegida.
  */
 const FiltroFuente = ({ valor, onChange, conteo }: Props) => (
-  <div className="sticky top-0 z-10 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
-    <div role="group" aria-label="Filtrar por fuente" className="flex gap-2 overflow-x-auto pb-1">
+  <div className="sticky top-0 z-10 -mx-4 w-auto min-w-0 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
+    <div
+      role="group"
+      aria-label="Filtrar por fuente"
+      className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {OPCIONES.map((o) => {
         const activo = valor === o.valor;
         return (

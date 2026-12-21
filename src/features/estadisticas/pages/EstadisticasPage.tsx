@@ -105,9 +105,9 @@ const EstadisticasPage = () => {
     );
   } else {
     lista = (
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]">
         {visibles.map((fila) => (
-          <li key={fila.id}>
+          <li key={fila.id} className="min-w-0">
             <PartidoEstadisticaCard fila={fila} mis={mis} />
           </li>
         ))}
@@ -116,8 +116,8 @@ const EstadisticasPage = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-3">
+    <div className="min-w-0 space-y-6">
+      <header className="flex min-w-0 flex-col gap-3">
         <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
           Estadísticas de {jugadorSeleccionado.nombre ?? 'jugador'}
         </h1>
@@ -150,7 +150,7 @@ const EstadisticasPage = () => {
       <UltimoPartidoHero fila={ultimo} />
       <TotalesCompactos partidos={totales.partidos} hits={totales.hits} catches={totales.catches} />
 
-      <section aria-labelledby="mis-partidos" className="space-y-3">
+      <section aria-labelledby="mis-partidos" className="min-w-0 space-y-3">
         <FiltroFuente valor={fuente} onChange={setFuente} conteo={conteo} />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
