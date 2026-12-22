@@ -17,6 +17,7 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
   const [edit, setEdit] = useState(false);
   const [form, setForm] = useState({
     nombre: jugador.nombre ?? '',
+    tag: jugador.tag ?? '',
     alias: jugador.alias ?? '',
     genero: jugador.genero ?? 'otro',
     foto: jugador.foto ?? '',
@@ -36,6 +37,7 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
     try {
       await onSave({
         nombre: form.nombre || undefined,
+        tag: form.tag || undefined,
         alias: form.alias || undefined,
         genero: form.genero || undefined,
         foto: form.foto || undefined,
@@ -65,6 +67,11 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
           <div>
             <strong>Nombre:</strong> {jugador.nombre}
           </div>
+          {jugador.tag && (
+            <div>
+              <strong>Tag:</strong> @{jugador.tag}
+            </div>
+          )}
           <div>
             <strong>Alias:</strong> {jugador.alias ?? '—'}
           </div>
@@ -78,6 +85,7 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
           <Input id="nombre" label="Nombre" name="nombre" autoComplete="name" value={form.nombre} onChange={handleChange} />
+          <Input id="tag" label="Tag (opcional)" name="tag" value={form.tag} onChange={(e) => setForm((s) => ({ ...s, tag: e.target.value.toLowerCase() }))} placeholder="ej: sofia.gonzalez" />
           <Input id="alias" label="Alias" name="alias" autoComplete="nickname" value={form.alias} onChange={handleChange} />
           <Select id="genero" label="Género" name="genero" value={form.genero} onChange={handleChange} options={GENERO_OPCIONES} />
           <Input id="nacionalidad" label="Nacionalidad" name="nacionalidad" autoComplete="off" value={form.nacionalidad} onChange={handleChange} />

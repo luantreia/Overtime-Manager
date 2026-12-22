@@ -45,6 +45,7 @@ export type EstadoJugador = 'activo' | 'pendiente' | 'baja';
 export interface Jugador {
   id: string;
   nombre: string;
+  tag?: string;
   posicion: string;
   estado: EstadoJugador;
   numeroCamiseta?: number;
