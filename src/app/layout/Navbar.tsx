@@ -12,6 +12,8 @@ const links = [
   { to: '/equipo', label: 'Equipo' },
   { to: '/jugadores', label: 'Ficha del jugador' },
   { to: '/competencias', label: 'Competencias' },
+  { to: '/plaza', label: 'La Plaza' },
+  { to: '/lod/competencias', label: 'Competencias LoD' },
   { to: '/partidos', label: 'Partidos' },
   { to: '/entrenamientos', label: 'Entrenamientos' },
   { to: '/estadisticas', label: 'Estadísticas' },

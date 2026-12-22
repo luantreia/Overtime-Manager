@@ -15,6 +15,11 @@ import ResetPasswordPage from './features/auth/pages/ResetPasswordPage';
 import ClaimPage from './features/auth/pages/ClaimPage';
 import BuscarMiJugadorPage from './features/mi-jugador/pages/BuscarMiJugadorPage';
 import CrearMiJugadorPage from './features/mi-jugador/pages/CrearMiJugadorPage';
+import PlazaExplorar from './features/lod/pages/PlazaExplorar';
+import PlazaCrear from './features/lod/pages/PlazaCrear';
+import PlazaLobby from './features/lod/pages/PlazaLobby';
+import PlazaReportResult from './features/lod/pages/PlazaReportResult';
+import CompetenciasLoDPage from './features/lod/pages/CompetenciasLoDPage';
 import ProtectedRoute from './app/routes/ProtectedRoute';
 // auth not required here; routing uses `ProtectedRoute` to guard routes
 import Navbar from './app/layout/Navbar';
@@ -139,6 +144,46 @@ const App = () => {
             element={
               <ProtectedRoute>
                 <CrearMiJugadorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/plaza"
+            element={
+              <ProtectedRoute>
+                <PlazaExplorar />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/plaza/crear"
+            element={
+              <ProtectedRoute>
+                <PlazaCrear />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/plaza/lobby/:id"
+            element={
+              <ProtectedRoute>
+                <PlazaLobby />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/plaza/lobby/:id/report"
+            element={
+              <ProtectedRoute>
+                <PlazaReportResult />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/lod/competencias"
+            element={
+              <ProtectedRoute>
+                <CompetenciasLoDPage />
               </ProtectedRoute>
             }
           />

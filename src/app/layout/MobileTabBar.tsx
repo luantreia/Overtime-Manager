@@ -6,6 +6,7 @@ import {
   ClipboardDocumentListIcon,
   HomeIcon,
   IdentificationIcon,
+  MapPinIcon,
   TrophyIcon,
   UserCircleIcon,
   UsersIcon,
@@ -40,6 +41,8 @@ export default function MobileTabBar() {
         { to: '/equipo', label: 'Equipo', icon: <UsersIcon /> },
         { to: '/jugadores', label: 'Ficha del jugador', icon: <IdentificationIcon /> },
         { to: '/competencias', label: 'Competencias', icon: <TrophyIcon /> },
+        { to: '/plaza', label: 'La Plaza', icon: <MapPinIcon /> },
+        { to: '/lod/competencias', label: 'Competencias LoD', icon: <TrophyIcon /> },
         { to: '/notificaciones', label: 'Notificaciones', icon: <BellIcon />, badge: pendientes },
         { to: '/perfil', label: 'Perfil', icon: <UserCircleIcon /> },
       ]}

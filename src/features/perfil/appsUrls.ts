@@ -10,3 +10,6 @@ export const PARTIDO_URL: string = process.env.REACT_APP_PARTIDO_URL || 'https:/
 
 /** Roles de partido que dan acceso a Overtime-Partido. */
 export const ROLES_PLANILLERO_PARTIDO = ['planillero', 'mesa'] as const;
+
+/** Sitio público (perfiles de jugador, competencias, ranking). */
+export const PUBLIC_URL: string = process.env.REACT_APP_PUBLIC_URL || 'https://overtime-public.vercel.app';
