@@ -221,7 +221,6 @@ export interface IDatosPropuestosUsuarioCrearJugador {
   nombre: string;
   apellido: string;
   email: string;
-  fechaNacimiento?: string;
   telefono?: string;
   documentoTipo?: string;
   documentoNumero?: string;

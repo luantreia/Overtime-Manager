@@ -8,16 +8,6 @@ const GENERO_OPCIONES = [
   { value: 'otro', label: 'Otro' },
 ];
 
-/** Convierte una fecha ISO (p. ej. 2026-01-31T00:00:00.000Z) a YYYY-MM-DD sin correr el día. */
-const aFechaInput = (valor?: string | null): string => {
-  if (!valor) return '';
-  const coincide = /^(\d{4}-\d{2}-\d{2})/.exec(valor);
-  if (coincide) return coincide[1];
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return '';
-  return fecha.toISOString().slice(0, 10);
-};
-
 interface Props {
   jugador: Jugador;
   onSave?: (data: Partial<Jugador>) => Promise<void>;
@@ -28,7 +18,6 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
   const [form, setForm] = useState({
     nombre: jugador.nombre ?? '',
     alias: jugador.alias ?? '',
-    fechaNacimiento: aFechaInput(jugador.fechaNacimiento),
     genero: jugador.genero ?? 'otro',
     foto: jugador.foto ?? '',
     nacionalidad: jugador.nacionalidad ?? '',
@@ -48,7 +37,6 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
       await onSave({
         nombre: form.nombre || undefined,
         alias: form.alias || undefined,
-        fechaNacimiento: form.fechaNacimiento || undefined,
         genero: form.genero || undefined,
         foto: form.foto || undefined,
         nacionalidad: form.nacionalidad || undefined,
@@ -81,9 +69,6 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
             <strong>Alias:</strong> {jugador.alias ?? '—'}
           </div>
           <div>
-            <strong>Fecha de nacimiento:</strong> {jugador.fechaNacimiento ?? '—'}
-          </div>
-          <div>
             <strong>Género:</strong> {jugador.genero ?? '—'}
           </div>
           <div>
@@ -94,7 +79,6 @@ const PlayerDetails: React.FC<Props> = ({ jugador, onSave }) => {
         <form onSubmit={handleSubmit} className="space-y-3">
           <Input id="nombre" label="Nombre" name="nombre" autoComplete="name" value={form.nombre} onChange={handleChange} />
           <Input id="alias" label="Alias" name="alias" autoComplete="nickname" value={form.alias} onChange={handleChange} />
-          <Input id="fechaNacimiento" label="Fecha de nacimiento" name="fechaNacimiento" type="date" value={form.fechaNacimiento} onChange={handleChange} />
           <Select id="genero" label="Género" name="genero" value={form.genero} onChange={handleChange} options={GENERO_OPCIONES} />
           <Input id="nacionalidad" label="Nacionalidad" name="nacionalidad" autoComplete="off" value={form.nacionalidad} onChange={handleChange} />
           <Input

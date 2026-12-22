@@ -56,7 +56,6 @@ export interface Jugador {
   creadoPor?: string;
   administradores?: string[];
   alias?: string;
-  fechaNacimiento?: string;
   genero?: string;
   foto?: string;
   nacionalidad?: string;

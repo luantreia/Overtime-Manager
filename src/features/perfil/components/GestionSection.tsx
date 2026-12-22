@@ -97,7 +97,7 @@ const GestionSection = () => {
     setPrefillTipo(tipo);
     setPrefillDatos(
       tipo === 'usuario-crear-jugador'
-        ? { nombre: '', alias: '', fechaNacimiento: '', genero: '', nacionalidad: '' }
+        ? { nombre: '', alias: '', genero: '', nacionalidad: '' }
         : tipo === 'usuario-crear-equipo'
         ? { nombre: '', tipo: 'club', pais: '', descripcion: '', sitioWeb: '' }
         : {}

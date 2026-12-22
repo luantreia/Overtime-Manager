@@ -196,7 +196,6 @@ export interface IDatosPropuestosEstadisticasEquipoSet {
 export interface IDatosPropuestosUsuarioCrearJugador {
   nombre: string;
   alias?: string;
-  fechaNacimiento: string;
   genero?: string;
   foto?: string;
   nacionalidad?: string;

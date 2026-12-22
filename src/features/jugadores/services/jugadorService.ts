@@ -11,7 +11,6 @@ const mapBackendJugador = (b: any): Jugador => {
     id,
     nombre: b?.nombre ?? b?.alias ?? '',
     alias: b?.alias,
-    fechaNacimiento: b?.fechaNacimiento ? new Date(b.fechaNacimiento).toISOString().slice(0, 10) : undefined,
     genero: b?.genero,
     foto: b?.foto,
     nacionalidad: b?.nacionalidad,
