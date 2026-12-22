@@ -66,6 +66,15 @@ const refrescarTokenCompartido = (): Promise<string | null> => {
   return refreshEnCurso;
 };
 
+/**
+ * Agrega el código de soporte al mensaje de error: los primeros 8 caracteres del X-Request-Id
+ * del backend. Quien reporta un problema lo pasa, y se busca en los logs por ese prefijo.
+ */
+const conCodigoSoporte = (mensaje: string, respuesta: Response): string => {
+  const id = respuesta.headers.get('X-Request-Id');
+  return id ? `${mensaje} (código: ${id.slice(0, 8)})` : mensaje;
+};
+
 export const authFetch = async <TResponse>(
   endpoint: string,
   options: RequestOptions = {}
@@ -130,7 +139,7 @@ export const authFetch = async <TResponse>(
       // Cuerpo ilegible: queda el mensaje genérico, que es mejor que romper acá.
     }
 
-    const error = new Error(mensaje) as Error & { status?: number; details?: unknown };
+    const error = new Error(conCodigoSoporte(mensaje, response)) as Error & { status?: number; details?: unknown };
     error.status = response.status;
     if (detalles) error.details = detalles;
     throw error;
