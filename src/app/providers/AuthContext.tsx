@@ -68,10 +68,14 @@ const statusDe = (err: unknown): number | undefined =>
 const esSesionInvalida = (err: unknown) => [401, 403].includes(statusDe(err) ?? 0);
 
 const mensajeDeLogin = (err: unknown): string => {
+  // El código de soporte lo agrega authFetch al mensaje; los textos fijos de abajo lo pierden,
+  // así que se vuelve a agregar acá.
+  const codigo = (err as { codigoSoporte?: string } | null)?.codigoSoporte;
+  const conCodigo = (texto: string) => (codigo ? `${texto} (código: ${codigo})` : texto);
   const status = statusDe(err);
-  if (status === 429) return 'Demasiados intentos. Esperá unos minutos antes de volver a probar.';
-  if (status === 401) return 'Credenciales inválidas';
-  if (status === undefined || status >= 500) return 'El servicio no está disponible. Probá de nuevo en unos minutos.';
+  if (status === 429) return conCodigo('Demasiados intentos. Esperá unos minutos antes de volver a probar.');
+  if (status === 401) return conCodigo('Credenciales inválidas');
+  if (status === undefined || status >= 500) return conCodigo('El servicio no está disponible. Probá de nuevo en unos minutos.');
   return (err as Error)?.message || 'No pudimos iniciar sesión.';
 };
 

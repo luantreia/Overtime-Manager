@@ -139,8 +139,9 @@ export const authFetch = async <TResponse>(
       // Cuerpo ilegible: queda el mensaje genérico, que es mejor que romper acá.
     }
 
-    const error = new Error(conCodigoSoporte(mensaje, response)) as Error & { status?: number; details?: unknown };
+    const error = new Error(conCodigoSoporte(mensaje, response)) as Error & { status?: number; details?: unknown; codigoSoporte?: string };
     error.status = response.status;
+    error.codigoSoporte = response.headers.get('X-Request-Id')?.slice(0, 8) ?? undefined;
     if (detalles) error.details = detalles;
     throw error;
   }
