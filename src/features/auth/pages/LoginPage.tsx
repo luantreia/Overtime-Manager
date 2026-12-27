@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout, LoginForm } from 'overtime-kit';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import { PUBLIC_URL } from '../../perfil/appsUrls';
 
 /** El formulario y el marco vienen de overtime-kit; acá sólo queda qué hace esta app al entrar. */
 const LoginPage = () => {
@@ -18,11 +19,14 @@ const LoginPage = () => {
       marca="OT"
       titulo="Overtime Manager"
       subtitulo="Tu panel de jugador"
-      // Manager no tiene registro propio: la cuenta nace al reclamar el perfil con el link del DT.
-      // Sin esta línea, quien llega sin link no tiene cómo saber qué hacer.
+      // Manager no tiene registro propio: la cuenta se crea en Public, o al reclamar el perfil con el link del DT.
       pie={
         <p>
-          ¿Primera vez? Pedile a tu DT el link para reclamar tu perfil de jugador: con ese link creás tu cuenta.
+          ¿Todavía no tenés cuenta?{' '}
+          <a href={`${PUBLIC_URL}/register?app=manager`} className="font-semibold text-brand-300 underline hover:text-brand-200">
+            Crear una
+          </a>
+          . Si tu DT te pasó un link, entrá por ahí: ya te deja con tu perfil de jugador.
         </p>
       }
     >
