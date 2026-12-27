@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { login as loginRequest, getProfile } from '../../features/auth/services/authService';
@@ -94,6 +95,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
   // Sin sesión propia se espera a saber si hay una abierta en otra app, para no mostrar el login de más.
   const [buscandoSesion, setBuscandoSesion] = useState<boolean>(() => !getStoredToken());
+  const usuarioActual = useRef<string | null>(null);
+  usuarioActual.current = user?.id ?? null;
 
   const handleProfileLoad = useCallback(async () => {
     try {
@@ -132,7 +135,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     const sincronizar = async () => {
       const resultado = await sincronizarSesion<Usuario>();
-      if (resultado.tipo === 'abierta') {
+      // Misma cuenta: sólo se renovaron los tokens guardados. Tocar el estado recargaría la pantalla
+      // y se perdería lo que se esté cargando.
+      if (resultado.tipo === 'abierta' && resultado.sesion.user.id !== usuarioActual.current) {
         const { sesion } = resultado;
         setToken(sesion.accessToken);
         setRefreshToken(sesion.refreshToken);

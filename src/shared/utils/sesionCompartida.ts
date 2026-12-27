@@ -109,6 +109,9 @@ const consultar = async <U>(): Promise<ResultadoSesion<U>> => {
 export const sincronizarSesion = <U>(): Promise<ResultadoSesion<U>> =>
   activa() ? enCola(() => consultar<U>()) : Promise.resolve({ tipo: 'igual' });
 
+/** Para la app que borra todo su localStorage al cambiar de cuenta: vuelve a dejar la marca. */
+export const marcarSesionCompartida = (): void => localStorage.setItem(UNIDA, '1');
+
 /** Después de iniciar sesión o crear la cuenta en esta app. */
 export const compartirSesion = (refreshToken?: string | null): void => {
   if (!activa()) return;
