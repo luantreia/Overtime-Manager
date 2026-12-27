@@ -4,6 +4,7 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from 'react';
 import { getJugadores, getCurrentJugador } from '../../features/jugadores/services/jugadorService';
@@ -28,10 +29,17 @@ export const JugadorProvider: React.FC<{ children: React.ReactNode }> = ({ child
 	const [jugadorSeleccionado, setJugadorSeleccionado] = useState<Jugador | null>(null);
 	const [loading, setLoading] = useState<boolean>(true);
 
+	// De qué cuenta es lo cargado. Hasta que coincida con la actual se sigue mostrando "cargando", y una
+	// respuesta de la cuenta anterior que llega tarde se descarta.
+	const [cargadoPara, setCargadoPara] = useState<string | null | undefined>(undefined);
+	const cuentaVigente = useRef(token);
+	cuentaVigente.current = token;
+
 	const cargarJugadores = useCallback(async () => {
 		if (!token) {
 			setJugadores([]);
 			setJugadorSeleccionado(null);
+			setCargadoPara(token);
 			setLoading(false);
 			return;
 		}
@@ -41,6 +49,7 @@ export const JugadorProvider: React.FC<{ children: React.ReactNode }> = ({ child
 			// administra. Nunca se elige a "el primero de la lista": sin perfil propio y sin elección
 			// guardada no se muestra a nadie (antes una cuenta nueva veía los datos de otra persona).
 			const [propioRes, adminRes] = await Promise.allSettled([getCurrentJugador(), getJugadores()]);
+			if (cuentaVigente.current !== token) return;
 			const propio = propioRes.status === 'fulfilled' ? propioRes.value : null;
 			const administrados = adminRes.status === 'fulfilled' ? adminRes.value : [];
 			const lista = propio
@@ -56,7 +65,10 @@ export const JugadorProvider: React.FC<{ children: React.ReactNode }> = ({ child
 			setJugadores([]);
 			setJugadorSeleccionado(null);
 		} finally {
-			setLoading(false);
+			if (cuentaVigente.current === token) {
+				setCargadoPara(token);
+				setLoading(false);
+			}
 		}
 	}, [token]);
 
@@ -83,8 +95,8 @@ export const JugadorProvider: React.FC<{ children: React.ReactNode }> = ({ child
 	);
 
 	const value = useMemo(
-		() => ({ jugadores, jugadorSeleccionado, loading, seleccionarJugador, recargarJugadores: cargarJugadores }),
-		[jugadores, jugadorSeleccionado, loading, seleccionarJugador, cargarJugadores]
+		() => ({ jugadores, jugadorSeleccionado, loading: loading || cargadoPara !== token, seleccionarJugador, recargarJugadores: cargarJugadores }),
+		[jugadores, jugadorSeleccionado, loading, cargadoPara, token, seleccionarJugador, cargarJugadores]
 	);
 
 	return <JugadorContext.Provider value={value}>{children}</JugadorContext.Provider>;
