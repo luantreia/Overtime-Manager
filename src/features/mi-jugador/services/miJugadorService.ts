@@ -40,9 +40,22 @@ export const equiposDeJugador = (jugadorId: string): Promise<string[] | null> =>
     .then((equipos) => equipos.map((e) => e.nombre))
     .catch(() => null);
 
-/** Pide reclamar un jugador existente. El backend aprueba según `jugador-claim` (adminSistema / adminJugador). */
-export const reclamarJugador = (jugadorId: string) =>
-  authFetch<{ message: string; solicitudId: string }>(`/jugadores/${jugadorId}/claim`, { method: 'POST' });
+/**
+ * Pide reclamar un jugador existente. Si la ficha ya tiene dueño hace falta `motivo`: responde primero
+ * el dueño y, si no contesta en 7 días o no está de acuerdo, decide un admin de Overtime.
+ */
+export const reclamarJugador = (jugadorId: string, motivo?: string) =>
+  authFetch<{ message: string; solicitudId: string; disputa?: boolean }>(`/jugadores/${jugadorId}/claim`, {
+    method: 'POST',
+    body: motivo ? { motivo } : {},
+  });
+
+/** Pide administrar la ficha de otra persona (un hijo, por ejemplo). No cambia de quién es la ficha. */
+export const pedirAdministrarJugador = (jugadorId: string, motivo: string) =>
+  authFetch<{ _id: string }>('/solicitudes-edicion', {
+    method: 'POST',
+    body: { tipo: 'usuario-solicitar-admin-jugador', entidad: jugadorId, datosPropuestos: { jugadorId, motivo } },
+  });
 
 /** Crea el jugador propio. Va directo (no por solicitud) porque el backend lo vincula al instante. */
 export const crearMiJugador = (datos: { nombre: string; alias?: string }) =>
@@ -59,7 +72,7 @@ export const traducirErrorMiJugador = (err: unknown): ErrorMiJugador => {
   if (/reclamado por otro|ya ha sido reclamado/i.test(mensaje)) {
     return {
       tipo: 'ya-reclamado',
-      mensaje: 'Este jugador ya tiene dueño. Si creés que es un error, avisale al administrador del equipo.',
+      mensaje: 'Este jugador ya tiene dueño. Si es tuyo, contanos por qué y se lo preguntamos.',
     };
   }
   if (/más de un perfil|perfil vinculado/i.test(mensaje)) {

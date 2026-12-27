@@ -144,7 +144,7 @@ const GestionSection = () => {
         <p className="text-sm text-slate-500">Lo que administrás en Overtime. Esto no es tu cuenta personal.</p>
       </div>
 
-      {/* Accesos a otras apps: cada una pide iniciar sesión de nuevo. */}
+      {/* Accesos a otras apps: abren con la misma sesión. */}
       {(equiposCount > 0 || tienePlanillero) && (
         <div className="grid gap-4 md:grid-cols-2">
           {equiposCount > 0 && DT_URL && (
@@ -156,7 +156,6 @@ const GestionSection = () => {
             >
               <p className="font-semibold text-slate-900">Gestionar mis equipos</p>
               <p className="mt-1 text-sm text-slate-500">Plantel, entrenamientos y partidos de tus equipos.</p>
-              <p className="mt-2 text-xs text-slate-500">Vas a tener que iniciar sesión en esa app.</p>
             </a>
           )}
           {tienePlanillero && PARTIDO_URL && (
@@ -168,7 +167,6 @@ const GestionSection = () => {
             >
               <p className="font-semibold text-slate-900">Control de partido</p>
               <p className="mt-1 text-sm text-slate-500">Cargá y controlá los partidos que tenés asignados.</p>
-              <p className="mt-2 text-xs text-slate-500">Vas a tener que iniciar sesión en esa app.</p>
             </a>
           )}
         </div>

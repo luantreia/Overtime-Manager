@@ -78,7 +78,14 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
                     className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                   />
                 )}
-                <span className="font-medium text-slate-900">{etiqueta(s)}</span>
+                <span className="font-medium text-slate-900">
+                  {etiqueta(s)}
+                  {(s as { contexto?: { jugador?: { nombre: string | null } | null } | null }).contexto?.jugador?.nombre ? (
+                    <span className="block text-sm font-normal text-slate-500">
+                      {(s as { contexto?: { jugador?: { nombre: string | null } | null } | null }).contexto?.jugador?.nombre}
+                    </span>
+                  ) : null}
+                </span>
               </span>
             ),
           },

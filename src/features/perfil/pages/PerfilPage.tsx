@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { actualizarUsuario, cambiarPassword } from '../services/usuarioService';
 import { Input } from '../../../shared/components/ui';
@@ -161,6 +162,19 @@ const PerfilPage = () => {
             Cerrar sesión
           </button>
         </div>
+      </section>
+
+      <section aria-labelledby="otro-jugador-titulo" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 id="otro-jugador-titulo" className="text-base font-semibold text-slate-900">Administrar otro jugador</h2>
+          <p className="mt-1 text-sm text-slate-500">Por ejemplo, un hijo. Lo aprueba quien hoy maneja esa ficha.</p>
+        </div>
+        <Link
+          to="/mi-jugador/buscar?para=otro"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+        >
+          Pedir administrarlo
+        </Link>
       </section>
 
       <GestionSection />

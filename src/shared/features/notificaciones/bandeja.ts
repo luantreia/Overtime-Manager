@@ -10,6 +10,8 @@ export const TIPOS_BANDEJA_JUGADOR: SolicitudEdicionTipo[] = [
   'jugador-equipo-crear',
   'jugador-equipo-editar',
   'jugador-equipo-eliminar',
+  'jugador-claim',
+  'usuario-solicitar-admin-jugador',
 ];
 
 /** Scope de la bandeja: lo que el usuario puede aprobar, no sólo lo que creó. */

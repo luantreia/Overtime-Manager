@@ -98,13 +98,13 @@ const CrearMiJugadorPage = () => {
     }
   };
 
-  const soyYo = async (jugador: JugadorBusqueda) => {
+  const soyYo = async (jugador: JugadorBusqueda, motivo?: string) => {
     setReclamandoId(jugador.id);
     setError(null);
     try {
-      await reclamarJugador(jugador.id);
+      await reclamarJugador(jugador.id, motivo);
       setEnviadoA(jugador.nombre);
-      addToast({ type: 'success', title: 'Solicitud enviada', message: 'La aprueba el administrador del jugador.' });
+      addToast({ type: 'success', title: 'Solicitud enviada' });
     } catch (err) {
       setError(traducirErrorMiJugador(err));
     } finally {
@@ -185,7 +185,7 @@ const CrearMiJugadorPage = () => {
         <div role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           <p className="font-semibold">Solicitud enviada para {enviadoA}.</p>
           <p className="mt-1">
-            La aprueba el administrador del jugador. Podés seguirla en{' '}
+            Primero responde quien maneja la ficha. Si no contesta en 7 días, decide Overtime. Podés seguirla en{' '}
             <Link to="/notificaciones" className="font-semibold underline">Notificaciones</Link>.
           </p>
         </div>
@@ -203,8 +203,9 @@ const CrearMiJugadorPage = () => {
                 key={j.id}
                 jugador={j}
                 equipos={equipos[j.id]}
-                reclamando={reclamandoId === j.id}
-                onSoyYo={soyYo}
+                modo="mio"
+                enviando={reclamandoId === j.id}
+                onEnviar={soyYo}
               />
             ))}
           </ul>

@@ -43,7 +43,7 @@ export default function NotificacionesPage() {
         title="Notificaciones"
         description={
           pestana === 'recibidas'
-            ? 'Solicitudes de contratos que podés aprobar o rechazar.'
+            ? 'Contratos y reclamos de jugadores que podés aprobar o rechazar.'
             : 'Solicitudes que vos creaste y su estado.'
         }
         allowedTipos={TIPOS_BANDEJA_JUGADOR}

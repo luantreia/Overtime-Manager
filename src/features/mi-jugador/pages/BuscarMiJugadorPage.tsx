@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import ResultadoJugador from '../components/ResultadoJugador';
 import {
   buscarJugadores,
   equiposDeJugador,
+  pedirAdministrarJugador,
   reclamarJugador,
   traducirErrorMiJugador,
   type ErrorMiJugador,
@@ -15,6 +16,9 @@ import {
 const BuscarMiJugadorPage = () => {
   const navigate = useNavigate();
   const { addToast } = useToast();
+  // ?para=otro: misma búsqueda, pero para pedir administrar la ficha de otra persona.
+  const [params] = useSearchParams();
+  const modo = params.get('para') === 'otro' ? 'otro' : 'mio';
 
   const [texto, setTexto] = useState('');
   const [buscando, setBuscando] = useState(false);
@@ -22,7 +26,7 @@ const BuscarMiJugadorPage = () => {
   const [equipos, setEquipos] = useState<Record<string, string[] | null>>({});
   const [error, setError] = useState<ErrorMiJugador | null>(null);
   const [reclamandoId, setReclamandoId] = useState<string | null>(null);
-  const [enviadoA, setEnviadoA] = useState<string | null>(null);
+  const [enviadoA, setEnviadoA] = useState<{ nombre: string; disputa: boolean } | null>(null);
 
   const primerResultado = useRef<HTMLButtonElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -61,13 +65,16 @@ const BuscarMiJugadorPage = () => {
     }
   };
 
-  const soyYo = async (jugador: JugadorBusqueda) => {
+  const enviar = async (jugador: JugadorBusqueda, motivo?: string) => {
     setReclamandoId(jugador.id);
     setError(null);
     try {
-      await reclamarJugador(jugador.id);
-      setEnviadoA(jugador.nombre);
-      addToast({ type: 'success', title: 'Solicitud enviada', message: 'La aprueba el administrador del jugador.' });
+      let disputa = false;
+      if (modo === 'otro') await pedirAdministrarJugador(jugador.id, motivo ?? '');
+      else disputa = Boolean((await reclamarJugador(jugador.id, motivo)).disputa);
+      setEnviadoA({ nombre: jugador.nombre, disputa });
+      setResultados(null);
+      addToast({ type: 'success', title: 'Solicitud enviada' });
     } catch (err) {
       setError(traducirErrorMiJugador(err));
     } finally {
@@ -78,9 +85,11 @@ const BuscarMiJugadorPage = () => {
   return (
     <div className="mx-auto w-full max-w-xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900">Buscar mi jugador</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{modo === 'otro' ? 'Administrar otro jugador' : 'Buscar mi jugador'}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Escribí tu nombre o alias. Si aparece tu ficha, reclamala; la aprueba el administrador del jugador.
+          {modo === 'otro'
+            ? 'Buscá la ficha de la persona, por ejemplo un hijo. Lo aprueba quien hoy la maneja.'
+            : 'Escribí tu nombre o alias. Si aparece tu ficha, reclamala, aunque ya tenga dueño.'}
         </p>
       </header>
 
@@ -122,9 +131,12 @@ const BuscarMiJugadorPage = () => {
 
       {enviadoA && (
         <div role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          <p className="font-semibold">Solicitud enviada para {enviadoA}.</p>
+          <p className="font-semibold">Solicitud enviada para {enviadoA.nombre}.</p>
           <p className="mt-1">
-            La aprueba el administrador del jugador. Podés seguirla en{' '}
+            {enviadoA.disputa
+              ? 'Primero responde el dueño actual. Si no contesta en 7 días o no está de acuerdo, decide Overtime.'
+              : 'Primero responde quien maneja la ficha. Si no contesta en 7 días, decide Overtime.'}{' '}
+            Podés seguirla en{' '}
             <Link to="/notificaciones" className="font-semibold underline">Notificaciones</Link>.
           </p>
         </div>
@@ -144,8 +156,9 @@ const BuscarMiJugadorPage = () => {
                 key={j.id}
                 jugador={j}
                 equipos={equipos[j.id]}
-                reclamando={reclamandoId === j.id}
-                onSoyYo={soyYo}
+                modo={modo}
+                enviando={reclamandoId === j.id}
+                onEnviar={enviar}
                 refButton={i === 0 ? primerResultado : undefined}
               />
             ))}
@@ -153,7 +166,7 @@ const BuscarMiJugadorPage = () => {
         </section>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-slate-200 pt-4 text-sm text-slate-600">
+      {modo === 'mio' && <div className="flex flex-col gap-2 border-t border-slate-200 pt-4 text-sm text-slate-600">
         <p>¿No aparecés en la búsqueda?</p>
         <button
           type="button"
@@ -162,7 +175,7 @@ const BuscarMiJugadorPage = () => {
         >
           Crear mi jugador
         </button>
-      </div>
+      </div>}
     </div>
   );
 };

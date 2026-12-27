@@ -31,6 +31,7 @@ export type SolicitudEdicionTipo =
   | 'usuario-crear-equipo'
   | 'usuario-crear-organizacion'
   | 'usuario-solicitar-admin-jugador'
+  | 'jugador-claim'
   | 'usuario-solicitar-admin-equipo'
   | 'usuario-solicitar-admin-organizacion';
 
