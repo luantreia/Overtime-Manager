@@ -23,7 +23,6 @@ import CompetenciasLoDPage from './features/lod/pages/CompetenciasLoDPage';
 import ProtectedRoute from './app/routes/ProtectedRoute';
 // auth not required here; routing uses `ProtectedRoute` to guard routes
 import Navbar from './app/layout/Navbar';
-import MobileTabBar from './app/layout/MobileTabBar';
 import { FeatureFlagsProvider } from './shared/config/featureFlags';
 import { EquipoProvider } from './app/providers/EquipoContext';
 
@@ -198,7 +197,8 @@ const App = () => {
   return (
     <FeatureFlagsProvider>
     <EquipoProvider>
-    <div className="flex min-h-dvh flex-col bg-slate-50 pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="flex min-h-dvh flex-col bg-slate-50 pb-[var(--alto-barra-inferior,0px)]">
+      {/* El padding deja libre la barra inferior del celular; su alto lo publica BarraNavegacion. */}
       <Navbar />
 
       <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col overflow-x-clip px-4 py-4 sm:px-6 sm:py-8">
@@ -212,9 +212,6 @@ const App = () => {
         </div>
       </footer>
 
-      {/* El padding inferior de arriba deja libre la barra fija de mobile: sin él tapa el final
-          del contenido y el pie de página. Suma el safe-area porque la barra también lo hace. */}
-      <MobileTabBar />
     </div>
     </EquipoProvider>
     </FeatureFlagsProvider>

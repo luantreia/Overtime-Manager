@@ -18,7 +18,7 @@ interface Props {
  * Cada chip tiene 44 px de alto. Los totales y el hero se recalculan con la opción elegida.
  */
 const FiltroFuente = ({ valor, onChange, conteo }: Props) => (
-  <div className="sticky top-0 z-10 -mx-4 w-auto min-w-0 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
+  <div className="sticky top-[var(--alto-header,0px)] z-10 -mx-4 w-auto min-w-0 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
     <div
       role="group"
       aria-label="Filtrar por fuente"
