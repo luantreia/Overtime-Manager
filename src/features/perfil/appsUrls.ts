@@ -3,13 +3,13 @@
 // de entorno no está definida (ver .env.example).
 
 /** Gestión de equipos (dodgeballmanager). */
-export const DT_URL: string = process.env.REACT_APP_DT_URL || 'https://overtime-dt.vercel.app';
+export const DT_URL: string = process.env.REACT_APP_DT_URL || 'https://dt.overtimedodgeball.com';
 
 /** Control de partido en vivo (Overtime-Partido). */
-export const PARTIDO_URL: string = process.env.REACT_APP_PARTIDO_URL || 'https://overtime-partido.vercel.app';
+export const PARTIDO_URL: string = process.env.REACT_APP_PARTIDO_URL || 'https://partido.overtimedodgeball.com';
 
 /** Roles de partido que dan acceso a Overtime-Partido. */
 export const ROLES_PLANILLERO_PARTIDO = ['planillero', 'mesa'] as const;
 
 /** Sitio público (perfiles de jugador, competencias, ranking). */
-export const PUBLIC_URL: string = process.env.REACT_APP_PUBLIC_URL || 'https://overtime-public.vercel.app';
+export const PUBLIC_URL: string = process.env.REACT_APP_PUBLIC_URL || 'https://overtimedodgeball.com';
