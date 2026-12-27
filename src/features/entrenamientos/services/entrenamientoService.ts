@@ -19,6 +19,8 @@ export interface MiEntrenamiento {
   titulo?: string;
   estado: EntrenamientoEstado;
   equipo: { _id: string; nombre: string; escudo?: string } | null;
+  /** Sale de un horario fijo del equipo. */
+  semanal?: boolean;
   respuesta: AsistenciaEntrenamientoRespuesta;
   respuestaMotivo: string;
   asistencia: AsistenciaEntrenamientoEstado;

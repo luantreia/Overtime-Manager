@@ -12,6 +12,7 @@ import EstadisticaCard from '../../../shared/components/EstadisticaCard';
 import { ShieldCheckIcon, ChartBarIcon, ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
 import EntrenamientoRespuestaCard from '../../entrenamientos/components/EntrenamientoRespuestaCard';
 import { admiteRespuesta, getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
+import CalendarioSection from '../components/CalendarioSection';
 import { usePendientesDelJugador } from '../../../app/hooks/usePendientesDelJugador';
 
 const DashboardPage = () => {
@@ -23,7 +24,8 @@ const DashboardPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [partidosFallidos, setPartidosFallidos] = useState(0);
-  const [futurosEntrenamientos, setFuturosEntrenamientos] = useState<MiEntrenamiento[]>([]);
+  const [entrenamientos, setEntrenamientos] = useState<MiEntrenamiento[]>([]);
+  const [partidosPorEquipo, setPartidosPorEquipo] = useState<Record<string, PartidoMapeado[]>>({});
   const [ultimosPorEquipo, setUltimosPorEquipo] = useState<Record<string, PartidoMapeado[]>>({});
   // Solicitudes por resolver: mismo conteo que el badge de Notificaciones (contarPendientesBandeja).
   const pendientesBandeja = usePendientesDelJugador();
@@ -33,14 +35,19 @@ const DashboardPage = () => {
   // Independiente del jugador seleccionado: los entrenamientos son de la persona logueada.
   useEffect(() => {
     getMisEntrenamientos()
-      .then((lista) => {
-        const futuros = lista
-          .filter((e) => e.estado !== 'cancelado' && new Date(e.fecha).getTime() >= Date.now())
-          .sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
-        setFuturosEntrenamientos(futuros);
-      })
-      .catch(() => setFuturosEntrenamientos([]));
+      .then(setEntrenamientos)
+      .catch(() => setEntrenamientos([]));
   }, []);
+
+  const futurosEntrenamientos = useMemo(
+    () =>
+      entrenamientos
+        .filter((e) => e.estado !== 'cancelado' && new Date(e.fecha).getTime() >= Date.now())
+        .sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime()),
+    [entrenamientos],
+  );
+  const anotarRespuesta = (id: string, respuesta: MiEntrenamiento['respuesta']) =>
+    setEntrenamientos((prev) => prev.map((e) => (e._id === id ? { ...e, respuesta } : e)));
 
   const greetingName = useMemo(() => jugadorSeleccionado?.nombre ?? 'jugador', [jugadorSeleccionado]);
 
@@ -51,6 +58,7 @@ const DashboardPage = () => {
     setResumen(null);
     setFuturosPorEquipo({});
     setUltimosPorEquipo({});
+    setPartidosPorEquipo({});
     setError(false);
     setPartidosFallidos(0);
     if (!jugadorId) return;
@@ -65,7 +73,7 @@ const DashboardPage = () => {
       setResumen(resumenData);
 
       let fallidos = 0;
-      const partidosPorEquipo = await Promise.all(
+      const listas = await Promise.all(
         equipos.map((eq) =>
           getPartidos({ equipoId: eq.id }).catch((): PartidoMapeado[] => {
             fallidos += 1;
@@ -75,6 +83,7 @@ const DashboardPage = () => {
       );
       if (numero !== cargaActual.current) return;
       setPartidosFallidos(fallidos);
+      setPartidosPorEquipo(Object.fromEntries(equipos.map((eq, indice) => [eq.id, listas[indice]])));
 
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
@@ -91,7 +100,7 @@ const DashboardPage = () => {
       };
       const porEquipo: Record<string, PartidoMapeado[]> = {};
       equipos.forEach((eq, indice) => {
-        porEquipo[eq.id] = partidosPorEquipo[indice]
+        porEquipo[eq.id] = listas[indice]
           .filter(esFuturo)
           .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime());
       });
@@ -100,7 +109,7 @@ const DashboardPage = () => {
       // Último resultado: partidos finalizados del equipo, más reciente primero.
       const ultimos: Record<string, PartidoMapeado[]> = {};
       equipos.forEach((eq, indice) => {
-        ultimos[eq.id] = partidosPorEquipo[indice]
+        ultimos[eq.id] = listas[indice]
           .filter((p) => {
             const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
             return p.estado === 'finalizado' && fecha !== null && !Number.isNaN(fecha.getTime());
@@ -131,9 +140,15 @@ const DashboardPage = () => {
     : equipos.find((e) => e.id === proximoGlobal?.equipoId)?.nombre ?? null;
 
   // Entrenamientos: el próximo sin responder es el que pide una acción; la franja cuenta todos.
-  const sinResponder = futurosEntrenamientos.filter((e) => admiteRespuesta(e) && e.respuesta === 'sin_respuesta');
+  // Con horarios fijos hay un mes agendado: sólo se piden las respuestas de los próximos 7 días.
+  const enUnaSemana = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const sinResponder = futurosEntrenamientos.filter(
+    (e) => admiteRespuesta(e) && e.respuesta === 'sin_respuesta' && new Date(e.fecha).getTime() <= enUnaSemana,
+  );
   const proximoSinResponder = sinResponder[0] ?? null;
-  const proximoEntrenamiento = futurosEntrenamientos.find((e) => e.respuesta === 'sin_respuesta') ?? futurosEntrenamientos[0] ?? null;
+  // Si ya se pregunta arriba, en «Pendiente», no se repite.
+  const proximoEntrenamiento = futurosEntrenamientos[0] ?? null;
+  const mostrarProximo = proximoEntrenamiento && proximoEntrenamiento._id !== proximoSinResponder?._id;
 
   // Último resultado: el finalizado más reciente del equipo elegido o, en "Todos", de cualquiera.
   const ultimoGlobal = Object.entries(ultimosPorEquipo)
@@ -212,7 +227,7 @@ const DashboardPage = () => {
                   : `Tenés ${sinResponder.length} entrenamientos sin responder`}
               </p>
               <div className="rounded-xl border border-amber-200 bg-white p-3 text-slate-900">
-                <EntrenamientoRespuestaCard entrenamiento={proximoSinResponder} variante="compacta" />
+                <EntrenamientoRespuestaCard entrenamiento={proximoSinResponder} variante="compacta" onCambio={anotarRespuesta} />
               </div>
               {sinResponder.length > 1 ? (
                 <Link to="/entrenamientos" className="inline-flex min-h-11 items-center font-semibold text-amber-900 underline">
@@ -243,6 +258,14 @@ const DashboardPage = () => {
           {reintentarBtn}
         </section>
       ) : null}
+
+      <CalendarioSection
+        entrenamientos={entrenamientos}
+        partidosPorEquipo={partidosPorEquipo}
+        equipoId={equipoSeleccionado?.id ?? null}
+        cargando={loading}
+        onRespuesta={anotarRespuesta}
+      />
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -278,15 +301,15 @@ const DashboardPage = () => {
       </section>
 
       {/* Próximo entrenamiento antes que el último resultado: lo que pide una respuesta va primero. */}
-      {proximoEntrenamiento ? (
+      {mostrarProximo ? (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Próximo entrenamiento</h2>
             <Link to="/entrenamientos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:text-brand-700">Ver todos →</Link>
           </div>
-          <EntrenamientoRespuestaCard entrenamiento={proximoEntrenamiento} />
+          <EntrenamientoRespuestaCard entrenamiento={proximoEntrenamiento} onCambio={anotarRespuesta} />
         </section>
-      ) : !loading ? (
+      ) : !loading && !proximoEntrenamiento ? (
         // Antes, sin entrenamientos el bloque desaparecía sin explicar nada.
         <section className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-6 text-sm text-slate-500">
           <p className="font-semibold text-slate-700">No tenés entrenamientos convocados</p>

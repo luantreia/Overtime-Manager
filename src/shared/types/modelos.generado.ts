@@ -26,11 +26,12 @@ export type Ref<T> = string | T;
 export type ActividadAbiertoA = 'cualquiera' | 'inscriptos' | 'solo_competencia';
 export type ActividadRecurrenteAbiertoA = 'cualquiera' | 'inscriptos' | 'solo_competencia';
 export type ActividadRecurrenteDiaSemana = 'lunes' | 'martes' | 'miercoles' | 'jueves' | 'viernes' | 'sabado' | 'domingo';
-export type ActividadRecurrenteTipo = 'lod' | 'recreativo' | 'jornada' | 'evento' | 'taller';
+export type ActividadRecurrenteTipo = 'lod' | 'recreativo' | 'jornada' | 'evento' | 'taller' | 'entrenamiento';
+export type ActividadRecurrenteTipoEntrenamiento = 'general' | 'fisico' | 'tactico' | 'tecnico' | 'amistoso_interno' | 'otro';
 export type ActividadTipo = 'lod' | 'recreativo' | 'jornada' | 'evento' | 'taller';
 export type AsignacionPartidoEstado = 'activa' | 'revocada';
-export type AsignacionPartidoPermisos = 'match.lineup' | 'match.sets' | 'match.resultado' | 'match.stats' | 'match.view_private' | 'match.*';
-export type AsignacionPartidoRol = 'planillero' | 'arbitro' | 'mesa' | 'veedor';
+export type AsignacionPartidoPermisos = 'match.lineup' | 'match.sets' | 'match.resultado' | 'match.stats' | 'match.view_private' | 'match.video' | 'match.broadcast' | 'match.*';
+export type AsignacionPartidoRol = 'planillero' | 'arbitro' | 'mesa' | 'transmision' | 'veedor';
 export type AsistenciaEntrenamientoEstado = 'convocado' | 'presente' | 'tarde' | 'ausente' | 'justificado';
 export type AsistenciaEntrenamientoRespuesta = 'sin_respuesta' | 'voy' | 'no_voy';
 export type AuditoriaAccion = 'CREATE' | 'UPDATE' | 'DELETE' | 'APPROVE';
@@ -62,6 +63,8 @@ export type FaseEstrategiaSembrado = 'posicion_directa' | 'manual' | 'aleatorio'
 export type FaseFormato = 'simple' | 'doble_eliminacion';
 export type FaseTipo = 'grupo' | 'liga' | 'playoff' | 'promocion' | 'otro';
 export type FeedbackTipo = 'sugerencia' | 'bug' | 'pregunta' | 'otro';
+export type InvitacionStaffRoles = 'entrenador' | 'video_analista' | 'preparador_fisico' | 'organizador' | 'planillero' | 'arbitro';
+export type InvitacionStaffTipo = 'equipo' | 'organizacion';
 export type JugadorCompetenciaEstado = 'aceptado' | 'suspendido';
 export type JugadorEquipoEstado = 'aceptado' | 'baja';
 export type JugadorEquipoOrigen = 'equipo' | 'jugador';
@@ -87,8 +90,10 @@ export type MatchTeamColor = 'rojo' | 'azul';
 export type MiembroEquipoEstado = 'invitado' | 'activo' | 'suspendido' | 'inactivo';
 export type MiembroEquipoPermisos = 'stats.capture' | 'stats.edit' | 'stats.view_private' | 'matches.manage' | 'lineup.manage' | 'trainings.manage' | 'members.manage' | 'team.settings.manage' | 'team.*';
 export type MiembroEquipoRol = 'jugador' | 'entrenador' | 'video_analista' | 'preparador_fisico' | 'community_manager' | 'sponsor_manager' | 'staff' | 'otro';
+export type MiembroEquipoRoles = 'jugador' | 'entrenador' | 'video_analista' | 'preparador_fisico' | 'community_manager' | 'sponsor_manager' | 'staff' | 'otro';
 export type MiembroOrganizacionEstado = 'activo' | 'suspendido' | 'inactivo';
-export type MiembroOrganizacionRol = 'presidente' | 'secretario' | 'tesorero' | 'delegado' | 'arbitro' | 'coordinador' | 'staff';
+export type MiembroOrganizacionRol = 'organizador' | 'video_analista' | 'planillero' | 'arbitro' | 'presidente' | 'secretario' | 'tesorero' | 'delegado' | 'coordinador' | 'staff';
+export type MiembroOrganizacionRoles = 'organizador' | 'video_analista' | 'planillero' | 'arbitro' | 'presidente' | 'secretario' | 'tesorero' | 'delegado' | 'coordinador' | 'staff';
 export type Motivo = 'time_out' | 'revision' | 'otro';
 export type NotificacionApp = 'manager' | 'dt';
 export type NotificacionTipo = 'entrenamiento-convocado' | 'entrenamiento-cambiado' | 'entrenamiento-respuesta' | 'entrenamiento-recordatorio' | 'solicitud-pendiente' | 'solicitud-resuelta';
@@ -116,6 +121,7 @@ export type PropuestaIngestaTipo = 'organizacion' | 'competencia' | 'temporada' 
 export type SetPartidoEstadoSet = 'en_juego' | 'finalizado';
 export type SetPartidoGanadorSet = 'local' | 'visitante' | 'empate' | 'pendiente';
 export type Slot = 'local' | 'visitante';
+export type SolicitudEdicionEscaladaPor = 'sin_respuesta' | 'desacuerdo';
 export type SolicitudEdicionEstado = 'pendiente' | 'aceptado' | 'rechazado' | 'cancelado';
 export type SolicitudEdicionTipo = 'jugador-equipo-editar' | 'jugador-equipo-crear' | 'jugador-equipo-eliminar' | 'contratoEquipoCompetencia' | 'participacion-temporada-crear' | 'participacion-temporada-actualizar' | 'participacion-temporada-eliminar' | 'jugador-temporada-crear' | 'jugador-temporada-actualizar' | 'jugador-temporada-eliminar' | 'resultadoPartido' | 'editarPartidoCompetencia' | 'editarPartidoVideo' | 'resultadoSet' | 'estadisticasJugadorSet' | 'estadisticasJugadorPartido' | 'estadisticasEquipoPartido' | 'estadisticasEquipoSet' | 'estadisticas-set-propuesta' | 'estadisticas-partido-propuesta' | 'estadisticasJugadorSet-lote' | 'planilla-equipo-oficializacion' | 'usuario-crear-jugador' | 'usuario-crear-equipo' | 'usuario-crear-organizacion' | 'usuario-solicitar-admin-jugador' | 'usuario-solicitar-admin-equipo' | 'usuario-solicitar-admin-organizacion' | 'jugador-claim' | 'sede-reclamar';
 export type TargetRole = 'host' | 'rivalCaptain' | 'official';
@@ -168,6 +174,12 @@ export interface ActividadRecurrente {
   sede: Ref<Sede> | null;
   ubicacion: string;
   organizacion: Ref<Organizacion> | null;
+  equipo: Ref<Equipo> | null;
+  tipoEntrenamiento: ActividadRecurrenteTipoEntrenamiento;
+  zonaHoraria: string | null;
+  desde: string | null;
+  hasta: string | null;
+  excepciones: Array<string>;
   diaSemana: ActividadRecurrenteDiaSemana;
   horaInicio: string;
   horaFin: string;
@@ -287,6 +299,9 @@ export interface Entrenamiento {
   estado: EntrenamientoEstado;
   titulo: string;
   notas: string;
+  origenRecurrente: Ref<ActividadRecurrente> | null;
+  diaOriginal: string | null;
+  modificado: boolean;
   creadoPor: string;
   _id: string;
   createdAt?: string;
@@ -524,6 +539,23 @@ export interface InvitacionJugador {
   updatedAt?: string;
 }
 
+export interface InvitacionStaff {
+  tipo: InvitacionStaffTipo;
+  entidad: string;
+  admin: boolean;
+  roles?: Array<InvitacionStaffRoles>;
+  competencias?: Array<Ref<Competencia>>;
+  nota: string;
+  tokenHash: string;
+  creadoPor: string;
+  expiresAt: string;
+  usedAt: string | null;
+  usadoPor: string | null;
+  _id: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Jugador {
   nombre: string;
   tag?: string;
@@ -736,6 +768,7 @@ export interface MiembroEquipo {
   equipo: Ref<Equipo>;
   usuarioId: string;
   rol: MiembroEquipoRol;
+  roles?: Array<MiembroEquipoRoles>;
   permisos?: Array<MiembroEquipoPermisos>;
   estado: MiembroEquipoEstado;
   notas: string;
@@ -750,6 +783,7 @@ export interface MiembroOrganizacion {
   organizacion: Ref<Organizacion>;
   usuarioId: string;
   rol: MiembroOrganizacionRol;
+  roles?: Array<MiembroOrganizacionRoles>;
   permisos?: Array<string>;
   estado: MiembroOrganizacionEstado;
   notas?: string;
@@ -1217,6 +1251,9 @@ export interface SolicitudEdicion {
   creadoPor: string;
   aprobadoPor?: string;
   aprobacionParcial: unknown | null;
+  escaladaEn: string | null;
+  escaladaPor: SolicitudEdicionEscaladaPor | null;
+  respuestaDuenio: string | null;
   _id: string;
   createdAt?: string;
   updatedAt?: string;
