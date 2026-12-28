@@ -1,4 +1,4 @@
-import { formatDate } from '../../../shared/utils/formatDate';
+import { diaPartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { CAMPOS, mismosTotales, type Totales } from '../services/misNumerosService';
 import { APORTE_LABEL, etiquetaFuente, refDelPartido, type PartidoUnificado } from '../utils/misPartidos';
 import type { MisNumerosApi } from '../hooks/useMisNumeros';
@@ -52,7 +52,7 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
       <header className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">
-            {fila.fecha ? formatDate(fila.fecha) : 'Sin fecha'}
+            {fila.fecha ? formatFechaPartido(diaPartido(fila.fecha)) : 'Sin fecha'}
             {fila.competencia ? ` · ${fila.competencia}` : ''}
           </p>
           <h3 className="mt-0.5 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h3>

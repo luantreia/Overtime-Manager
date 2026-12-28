@@ -1,5 +1,5 @@
 import type { FilaMisNumeros, PartidoRef, Totales, Aporte } from '../services/misNumerosService';
-import { formatDate } from '../../../shared/utils/formatDate';
+import { diaPartido, fechaDePartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 
 /**
  * Una sola superficie: cada partido aparece una vez. Une dos fuentes de datos por id de partido:
@@ -50,12 +50,12 @@ const SIN_TOTALES: Totales = { throws: 0, hits: 0, outs: 0, catches: 0 };
 export const nombreDePartido = (p: PartidoRef | null | undefined): string => {
   if (!p) return 'Partido sin nombre';
   if (p.nombre) return p.nombre;
-  const contexto = [p.competencia?.nombre, formatDate(p.fecha)].filter(Boolean).join(' · ');
+  const contexto = [p.competencia?.nombre, formatFechaPartido(diaPartido(p.fecha))].filter(Boolean).join(' · ');
   return contexto || 'Partido sin nombre';
 };
 
 const porFechaDesc = (a: PartidoUnificado, b: PartidoUnificado) =>
-  new Date(b.fecha || 0).getTime() - new Date(a.fecha || 0).getTime();
+  (fechaDePartido(b.fecha)?.getTime() ?? 0) - (fechaDePartido(a.fecha)?.getTime() ?? 0);
 
 export const unificarPartidos = (
   resumen: FilaResumenPartido[],

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { Link } from 'react-router-dom';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import SinJugadorCTAs from '../../mi-jugador/components/SinJugadorCTAs';
@@ -14,6 +15,8 @@ import EntrenamientoRespuestaCard from '../../entrenamientos/components/Entrenam
 import { admiteRespuesta, getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
 import CalendarioSection from '../components/CalendarioSection';
 import { usePendientesDelJugador } from '../../../app/hooks/usePendientesDelJugador';
+
+const momento = (p: PartidoMapeado) => fechaDePartido(p.fechaISO)?.getTime() ?? 0;
 
 const DashboardPage = () => {
   const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
@@ -90,8 +93,8 @@ const DashboardPage = () => {
       const esFuturo = (p: PartidoMapeado) => {
         // fechaISO es el instante real; `fecha` ya viene en hora local (YYYY-MM-DD) y no sirve
         // para parsear con new Date() sin correr el día.
-        const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
-        if (!fecha || Number.isNaN(fecha.getTime())) return false;
+        const fecha = fechaDePartido(p.fechaISO);
+        if (!fecha) return false;
         const fechaSinHora = new Date(fecha);
         fechaSinHora.setHours(0, 0, 0, 0);
         if (p.estado === 'finalizado' || p.estado === 'cancelado' || p.estado === 'suspendido') return false;
@@ -102,7 +105,7 @@ const DashboardPage = () => {
       equipos.forEach((eq, indice) => {
         porEquipo[eq.id] = listas[indice]
           .filter(esFuturo)
-          .sort((a, b) => new Date(a.fechaISO).getTime() - new Date(b.fechaISO).getTime());
+          .sort((a, b) => momento(a) - momento(b));
       });
       setFuturosPorEquipo(porEquipo);
 
@@ -111,10 +114,9 @@ const DashboardPage = () => {
       equipos.forEach((eq, indice) => {
         ultimos[eq.id] = listas[indice]
           .filter((p) => {
-            const fecha = p.fechaISO ? new Date(p.fechaISO) : null;
-            return p.estado === 'finalizado' && fecha !== null && !Number.isNaN(fecha.getTime());
+            return p.estado === 'finalizado' && fechaDePartido(p.fechaISO) !== null;
           })
-          .sort((a, b) => new Date(b.fechaISO).getTime() - new Date(a.fechaISO).getTime());
+          .sort((a, b) => momento(b) - momento(a));
       });
       setUltimosPorEquipo(ultimos);
     } catch (err) {
@@ -131,7 +133,7 @@ const DashboardPage = () => {
   // (equipoSeleccionado null) muestra el más cercano de cualquiera, con el nombre de su equipo.
   const proximoGlobal = Object.entries(futurosPorEquipo)
     .flatMap(([equipoId, lista]) => lista.map((partido) => ({ partido, equipoId })))
-    .sort((a, b) => new Date(a.partido.fechaISO).getTime() - new Date(b.partido.fechaISO).getTime())[0] ?? null;
+    .sort((a, b) => momento(a.partido) - momento(b.partido))[0] ?? null;
   const proximoPartido = equipoSeleccionado
     ? futurosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
     : proximoGlobal?.partido ?? null;
@@ -153,7 +155,7 @@ const DashboardPage = () => {
   // Último resultado: el finalizado más reciente del equipo elegido o, en "Todos", de cualquiera.
   const ultimoGlobal = Object.entries(ultimosPorEquipo)
     .flatMap(([equipoId, lista]) => lista.map((partido) => ({ partido, equipoId })))
-    .sort((a, b) => new Date(b.partido.fechaISO).getTime() - new Date(a.partido.fechaISO).getTime())[0] ?? null;
+    .sort((a, b) => momento(b.partido) - momento(a.partido))[0] ?? null;
   const ultimoResultado = equipoSeleccionado
     ? ultimosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
     : ultimoGlobal?.partido ?? null;

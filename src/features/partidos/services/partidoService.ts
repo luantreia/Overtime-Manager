@@ -1,4 +1,5 @@
 import type { PartidoEstado, SetPartidoEstadoSet } from '../../../shared/types/modelos.generado';
+import { diaPartido, horaPartido } from '../../../shared/utils/fechaPartido';
 import { authFetch } from '../../../shared/utils/authFetch';
 import { partidoTieneMarcador } from '../../../shared/utils/estadoPartido';
 import type { Partido, Competencia } from '../../../types';
@@ -105,15 +106,6 @@ const mapEquipoNombre = (
   return { id: equipo._id, nombre: equipo.nombre ?? 'Equipo', escudo: equipo.escudo };
 };
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-// Fecha y hora en la zona local del navegador. No usar `split('T')` sobre el ISO: eso da la
-// fecha y la hora en UTC y corre los partidos (en Argentina, UTC-3, un partido de las 19:00
-// aparecía a las 22:00 y los de la noche caían al día siguiente).
-const fechaLocal = (fecha: Date): string =>
-  `${fecha.getFullYear()}-${pad2(fecha.getMonth() + 1)}-${pad2(fecha.getDate())}`;
-const horaLocal = (fecha: Date): string => `${pad2(fecha.getHours())}:${pad2(fecha.getMinutes())}`;
-
 const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): PartidoMapeado => {
   const competencia = mapCompetencia(partido.competencia);
   const local = mapEquipoNombre(partido.equipoLocal);
@@ -124,10 +116,8 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
 
   const estado: PartidoEstado = partido.estado ?? 'programado';
 
-  const instante = new Date(partido.fecha);
-  const fechaValida = !Number.isNaN(instante.getTime());
-  const fecha = fechaValida ? fechaLocal(instante) : partido.fecha;
-  const hora = fechaValida ? horaLocal(instante) : undefined;
+  const fecha = diaPartido(partido.fecha) || partido.fecha;
+  const hora = horaPartido(partido.fecha);
 
   let rivalNombre = visitante?.nombre ?? local?.nombre ?? partido.nombrePartido ?? 'Rival';
   if (esLocal && visitante?.nombre) {

@@ -2,7 +2,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Partido } from '../../../types';
 import type { PartidoEstado } from '../../types/modelos.generado';
-import { formatDate, formatDateTime } from '../../utils/formatDate';
+import { formatFechaPartido } from '../../utils/fechaPartido';
 import { etiquetaEstadoPartido, partidoTieneMarcador } from '../../utils/estadoPartido';
 
 export interface PartidoCardProps {
@@ -29,10 +29,8 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to, comp
   // `onClick` tiene prioridad; si no, `to` navega al detalle del partido.
   const alHacerClick = onClick ?? (to ? () => navigate(to) : undefined);
 
-  const fechaTexto = partido.fecha && partido.hora
-    ? formatDateTime(`${partido.fecha}T${partido.hora}`)
-    : partido.fecha
-    ? formatDate(partido.fecha)
+  const fechaTexto = partido.fecha
+    ? formatFechaPartido(partido.hora ? `${partido.fecha}T${partido.hora}` : partido.fecha)
     : 'Fecha no disponible';
 
   const estado: PartidoEstado = partido.estado ?? 'programado';

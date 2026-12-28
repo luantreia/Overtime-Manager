@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { esSoloDia, fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { useNavigate } from 'react-router-dom';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import CalendarioSemanal, { lunesDe, type EventoCalendario } from '../../../shared/features/calendario/CalendarioSemanal';
@@ -52,15 +53,19 @@ const CalendarioSection = ({ entrenamientos, partidosPorEquipo, equipoId, cargan
         .filter(([id]) => !equipoId || id === equipoId)
         .flatMap(([, lista]) => lista.map((p) => [p.id, p] as const)),
     );
-    const dePartidos = [...partidos.values()].filter((p) => p.fechaISO).map((p): EventoCalendario => ({
+    const dePartidos = [...partidos.values()].flatMap((p): EventoCalendario[] => {
+      const inicio = fechaDePartido(p.fechaISO);
+      return inicio ? [{
       id: p.id,
-      inicio: new Date(p.fechaISO),
+      inicio,
+      sinHora: esSoloDia(p.fechaISO),
       titulo: `${p.equipoLocal?.nombre ?? 'Local'} vs ${p.equipoVisitante?.nombre ?? 'Visitante'}`,
       detalle: p.competencia?.nombre ?? 'Partido',
       tono: 'partido',
       cancelado: p.estado === 'cancelado',
       onClick: () => navigate(`/partidos/${p.id}`),
-    }));
+      }] : [];
+    });
     return [...deEntrenamientos, ...dePartidos];
   }, [entrenamientos, partidosPorEquipo, equipoId, navigate]);
 

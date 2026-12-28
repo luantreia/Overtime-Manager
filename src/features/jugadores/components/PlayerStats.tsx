@@ -1,6 +1,6 @@
 import React from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
-import { formatDate } from '../../../shared/utils/formatDate';
+import { diaPartido, fechaDePartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 
 /** Un partido de la serie. `fecha` y `rival` son opcionales: sin ellos el eje cae a "P1…Pn". */
 export interface PartidoStat {
@@ -15,7 +15,7 @@ interface Props {
 }
 
 const fechaCorta = (iso?: string | null): string | null =>
-  iso ? new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short' }) : null;
+  fechaDePartido(iso)?.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' }) ?? null;
 
 const PlayerStats: React.FC<Props> = ({ estadisticas = [] }) => {
   // Cronológico para el gráfico: el primero a la izquierda.
@@ -23,7 +23,7 @@ const PlayerStats: React.FC<Props> = ({ estadisticas = [] }) => {
     name: fechaCorta(s.fecha) ?? `P${idx + 1}`,
     throws: s.throws,
     rival: s.rival ?? '',
-    fechaLarga: s.fecha ? formatDate(s.fecha) : '',
+    fechaLarga: s.fecha ? formatFechaPartido(diaPartido(s.fecha)) : '',
   }));
 
   return (

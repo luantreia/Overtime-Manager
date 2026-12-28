@@ -1,7 +1,7 @@
 import { Button, Overlay } from 'overtime-kit';
 import { CAMPOS, type PartidoRef } from '../services/misNumerosService';
 import { nombreDePartido } from '../utils/misPartidos';
-import { formatDate } from '../../../shared/utils/formatDate';
+import { diaPartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import type { MisNumerosApi } from '../hooks/useMisNumeros';
 
 /** Los dos diálogos de "Mis números": elegir el partido y cargar/editar los totales. */
@@ -30,7 +30,7 @@ const EditorMisNumeros = ({ mis }: { mis: MisNumerosApi }) => {
                   className="flex min-h-[44px] w-full items-center justify-between gap-3 px-1 py-2.5 text-left text-sm hover:bg-slate-50"
                 >
                   <span className="min-w-0 truncate">{nombreDePartido(p)}</span>
-                  <span className="shrink-0 text-xs text-slate-500">{formatDate(p.fecha)}</span>
+                  <span className="shrink-0 text-xs text-slate-500">{formatFechaPartido(diaPartido(p.fecha))}</span>
                 </button>
               </li>
             ))}
@@ -43,7 +43,7 @@ const EditorMisNumeros = ({ mis }: { mis: MisNumerosApi }) => {
         onClose={() => setEditando(null)}
         size="sm"
         title="Mis números"
-        subtitle={editando ? `${nombreDePartido(editando.partido)} · ${formatDate(editando.partido.fecha)}` : undefined}
+        subtitle={editando ? `${nombreDePartido(editando.partido)} · ${formatFechaPartido(diaPartido(editando.partido.fecha))}` : undefined}
         footer={
           <div className="flex justify-between gap-2">
             <Button variant="outline" size="sm" disabled={ocupado} onClick={borrarEdicion}>

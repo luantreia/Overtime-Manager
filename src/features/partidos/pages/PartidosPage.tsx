@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
@@ -74,9 +75,9 @@ const PartidosPage = () => {
           futuros.push(partido);
           return;
         }
-        const instante = new Date(partido.fechaISO);
+        const instante = fechaDePartido(partido.fechaISO);
         // Estado desconocido y fecha inválida: se muestra en próximos para no esconderlo.
-        if (Number.isNaN(instante.getTime())) {
+        if (!instante) {
           futuros.push(partido);
           return;
         }
@@ -87,7 +88,7 @@ const PartidosPage = () => {
         }
       });
 
-      const tiempo = (p: PartidoMapeado) => new Date(p.fechaISO).getTime();
+      const tiempo = (p: PartidoMapeado) => fechaDePartido(p.fechaISO)?.getTime() ?? 0;
       futuros.sort((a, b) => tiempo(a) - tiempo(b));
       pasados.sort((a, b) => tiempo(b) - tiempo(a));
 

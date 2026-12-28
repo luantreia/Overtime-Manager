@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { formatDate } from '../../../shared/utils/formatDate';
+import { diaPartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { CAMPOS } from '../services/misNumerosService';
 import { etiquetaFuente, type PartidoUnificado } from '../utils/misPartidos';
 
@@ -17,7 +17,7 @@ const UltimoPartidoHero = ({ fila }: { fila: PartidoUnificado | null }) => {
   return (
     <section aria-label="Último partido" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 [overflow-wrap:anywhere]">
-        Último partido{fila.fecha ? ` · ${formatDate(fila.fecha)}` : ''}
+        Último partido{fila.fecha ? ` · ${formatFechaPartido(diaPartido(fila.fecha))}` : ''}
       </p>
       <h2 className="mt-1 text-lg font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h2>
       <p className="mt-0.5 text-xs text-slate-500">{etiquetaFuente(fila.fuente)}</p>

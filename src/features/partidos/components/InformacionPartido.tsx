@@ -9,7 +9,7 @@ import {
 import { InvalidObjectIdError } from '../../../shared/utils/validateObjectId';
 import { SolicitudButton } from '../../../shared/components/SolicitudButton/SolicitudButton';
 import { extraerYoutubeId } from '../../../shared/utils/youtube';
-import { formatDateTime } from '../../../shared/utils/formatDate';
+import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { SeccionEstadisticasSetASet } from './sections/SeccionEstadisticasSetASet';
 import { etiquetaEstadoPartido, partidoTieneMarcador } from '../../../shared/utils/estadoPartido';
 
@@ -167,7 +167,7 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
           </p>
         </div>
         <p className="mt-3 text-xs text-slate-600">
-          {partido.fecha ? formatDateTime(partido.fecha) : 'Sin fecha'}
+          {partido.fecha ? formatFechaPartido(partido.fecha) : 'Sin fecha'}
         </p>
       </div>
 
