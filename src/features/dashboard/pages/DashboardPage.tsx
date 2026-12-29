@@ -10,7 +10,10 @@ import { getResumenEstadisticasJugador } from '../../estadisticas/services/estad
 import { formatNumber } from '../../../shared/utils/formatNumber';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import EstadisticaCard from '../../../shared/components/EstadisticaCard';
-import { ShieldCheckIcon, ChartBarIcon, ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
+import EventoLodCard from '../../lod/components/EventoLodCard';
+import { useLodJugador } from '../../lod/hooks/useLodJugador';
+import { eventosLod, proximosLod, recientesLod } from '../../lod/utils/lodJugador';
+import { ShieldCheckIcon, ChartBarIcon, ArrowTrendingUpIcon, TrophyIcon } from '@heroicons/react/24/outline';
 import MisConvocatorias from '../../convocatorias/MisConvocatorias';
 import EntrenamientoRespuestaCard from '../../entrenamientos/components/EntrenamientoRespuestaCard';
 import { admiteRespuesta, getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
@@ -19,10 +22,13 @@ import { usePendientesDelJugador } from '../../../app/hooks/usePendientesDelJuga
 
 const momento = (p: PartidoMapeado) => fechaDePartido(p.fechaISO)?.getTime() ?? 0;
 
+/** Inicio junta todo lo del jugador (equipos y LoD). No depende del selector de la barra. */
 const DashboardPage = () => {
   const { jugadorSeleccionado, jugadores, loading: loadingJugador } = useJugador();
-  const { equipos, equipoSeleccionado } = useEquipo();
-  // Próximos partidos por equipo: el selector decide cuál se muestra en la tarjeta.
+  const { equipos } = useEquipo();
+  const lod = useLodJugador(jugadorSeleccionado?.id);
+  const deLod = useMemo(() => eventosLod(lod.datos), [lod.datos]);
+  // Próximos partidos por equipo: se muestra el más cercano, con el nombre de su equipo.
   const [futurosPorEquipo, setFuturosPorEquipo] = useState<Record<string, PartidoMapeado[]>>({});
   const [resumen, setResumen] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
@@ -99,7 +105,8 @@ const DashboardPage = () => {
         const fechaSinHora = new Date(fecha);
         fechaSinHora.setHours(0, 0, 0, 0);
         if (p.estado === 'finalizado' || p.estado === 'cancelado' || p.estado === 'suspendido') return false;
-        if (p.estado === 'programado' || p.estado === 'en_juego') return true;
+        // Un programado de hace días (no se jugó o no se cargó) taparía al próximo de verdad.
+        if (p.estado === 'en_juego') return true;
         return fechaSinHora.getTime() >= hoy.getTime();
       };
       const porEquipo: Record<string, PartidoMapeado[]> = {};
@@ -130,17 +137,13 @@ const DashboardPage = () => {
 
   useEffect(() => { void cargar(); }, [cargar]);
 
-  // Con un equipo elegido, la tarjeta muestra su próximo partido. En "Todos mis equipos"
-  // (equipoSeleccionado null) muestra el más cercano de cualquiera, con el nombre de su equipo.
   const proximoGlobal = Object.entries(futurosPorEquipo)
     .flatMap(([equipoId, lista]) => lista.map((partido) => ({ partido, equipoId })))
     .sort((a, b) => momento(a.partido) - momento(b.partido))[0] ?? null;
-  const proximoPartido = equipoSeleccionado
-    ? futurosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
-    : proximoGlobal?.partido ?? null;
-  const nombreEquipoProximo = equipoSeleccionado
-    ? equipoSeleccionado.nombre
-    : equipos.find((e) => e.id === proximoGlobal?.equipoId)?.nombre ?? null;
+  const proximoLod = proximosLod(deLod)[0] ?? null;
+  const ganaLod = proximoLod && (!proximoGlobal || proximoLod.momento.getTime() < momento(proximoGlobal.partido));
+  const proximoPartido = ganaLod ? null : proximoGlobal?.partido ?? null;
+  const nombreEquipoProximo = equipos.find((e) => e.id === proximoGlobal?.equipoId)?.nombre ?? null;
 
   // Entrenamientos: el próximo sin responder es el que pide una acción; la franja cuenta todos.
   // Con horarios fijos hay un mes agendado: sólo se piden las respuestas de los próximos 7 días.
@@ -153,17 +156,28 @@ const DashboardPage = () => {
   const proximoEntrenamiento = futurosEntrenamientos[0] ?? null;
   const mostrarProximo = proximoEntrenamiento && proximoEntrenamiento._id !== proximoSinResponder?._id;
 
-  // Último resultado: el finalizado más reciente del equipo elegido o, en "Todos", de cualquiera.
+  // Último resultado: el finalizado más reciente, de cualquier equipo o de LoD.
   const ultimoGlobal = Object.entries(ultimosPorEquipo)
     .flatMap(([equipoId, lista]) => lista.map((partido) => ({ partido, equipoId })))
     .sort((a, b) => momento(b.partido) - momento(a.partido))[0] ?? null;
-  const ultimoResultado = equipoSeleccionado
-    ? ultimosPorEquipo[equipoSeleccionado.id]?.[0] ?? null
-    : ultimoGlobal?.partido ?? null;
+  const ultimoLod = recientesLod(deLod).find((e) => e.marcador) ?? null;
+  const ultimoEsLod = ultimoLod && (!ultimoGlobal || ultimoLod.momento.getTime() > momento(ultimoGlobal.partido));
+  const ultimoResultado = ultimoEsLod ? null : ultimoGlobal?.partido ?? null;
+  const cargandoPartidos = loading || lod.cargando;
 
+  // El global que más jugó: viene ordenado así del backend.
+  const rankingGlobal = lod.datos?.rankings.find((r) => !r.competencia) ?? null;
   const cards = useMemo(() => {
     if (!resumen) return [];
     return [
+      ...(rankingGlobal
+        ? [{
+            titulo: `Rating LoD ${rankingGlobal.modalidad ?? ''}`.trim(),
+            valor: formatNumber(Math.round(rankingGlobal.rating)),
+            icono: <TrophyIcon className="h-6 w-6" />,
+            tono: 'slate' as const,
+          }]
+        : []),
       {
         titulo: 'Partidos jugados',
         valor: formatNumber(resumen.partidosJugados ?? 0),
@@ -183,7 +197,7 @@ const DashboardPage = () => {
         tono: 'amber' as const,
       },
     ];
-  }, [resumen]);
+  }, [resumen, rankingGlobal]);
 
   if (loadingJugador) {
     return <p className="text-sm text-slate-500">Cargando jugador…</p>;
@@ -253,7 +267,7 @@ const DashboardPage = () => {
 
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Hola, {greetingName}</h1>
-        <p className="text-sm text-slate-500">Tus partidos, tus entrenamientos y cómo te viene yendo.</p>
+        <p className="text-sm text-slate-500">Todo lo tuyo junto: tus equipos y LoD.</p>
       </header>
 
       {error ? (
@@ -266,8 +280,8 @@ const DashboardPage = () => {
       <CalendarioSection
         entrenamientos={entrenamientos}
         partidosPorEquipo={partidosPorEquipo}
-        equipoId={equipoSeleccionado?.id ?? null}
-        cargando={loading}
+        lod={deLod}
+        cargando={cargandoPartidos}
         onRespuesta={anotarRespuesta}
       />
 
@@ -276,10 +290,12 @@ const DashboardPage = () => {
           <h2 className="text-lg font-semibold text-slate-900">Próximo partido</h2>
           <Link to="/partidos" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Ver todos →</Link>
         </div>
-        {loading ? (
+        {cargandoPartidos ? (
           <div role="status" className="h-32 animate-pulse rounded-2xl bg-slate-200">
             <span className="sr-only">Cargando próximo partido…</span>
           </div>
+        ) : ganaLod ? (
+          <EventoLodCard evento={proximoLod} />
         ) : proximoPartido ? (
           <div className="space-y-2">
             {nombreEquipoProximo ? (
@@ -291,7 +307,13 @@ const DashboardPage = () => {
           </div>
         ) : !error ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-500">
-            No hay partidos programados por ahora. Aparecen acá cuando tu equipo tenga uno cargado.
+            No hay partidos programados por ahora. Aparecen acá cuando tu equipo tenga uno cargado o te anotes en uno de LoD.
+          </div>
+        ) : null}
+        {lod.error ? (
+          <div role="status" className="flex flex-wrap items-center gap-3 text-sm text-amber-800">
+            <span>No pudimos cargar tus partidos de LoD: puede faltar alguno en tu semana.</span>
+            <button type="button" onClick={lod.recargar} className="inline-flex min-h-11 items-center font-semibold underline">Reintentar</button>
           </div>
         ) : null}
         {partidosFallidos > 0 ? (
@@ -321,13 +343,14 @@ const DashboardPage = () => {
         </section>
       ) : null}
 
-      {ultimoResultado && !loading ? (
+      {(ultimoResultado || ultimoEsLod) && !cargandoPartidos ? (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Último resultado</h2>
             <Link to="/partidos" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 hover:text-brand-700">Ver partidos →</Link>
           </div>
-          <PartidoCard partido={ultimoResultado} variante="resultado" to={`/partidos/${ultimoResultado.id}`} />
+          {ultimoEsLod ? <EventoLodCard evento={ultimoLod} /> : null}
+          {ultimoResultado ? <PartidoCard partido={ultimoResultado} variante="resultado" to={`/partidos/${ultimoResultado.id}`} /> : null}
         </section>
       ) : null}
 
@@ -344,7 +367,7 @@ const DashboardPage = () => {
             ))}
           </div>
         ) : cards.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className={`grid gap-4 ${cards.length > 3 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'}`}>
             {cards.map((card) => (
               <EstadisticaCard key={card.titulo} {...card} />
             ))}

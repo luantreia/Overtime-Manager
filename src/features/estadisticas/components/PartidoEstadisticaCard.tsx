@@ -44,7 +44,7 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
         <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">
             {fechaVisible(fila.fecha, fila.fechaConfirmada)}
-            {fila.competencia ? ` · ${fila.competencia}` : ''}
+            {fila.fase ? ` · ${fila.fase}` : ''}
           </p>
           <h3 className="mt-0.5 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h3>
         </div>
@@ -60,6 +60,22 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
           {propia ? 'Sin estadística oficial: tus números no suman a los totales.' : 'Todavía no hay números tuyos en este partido.'}
         </p>
       )}
+
+      {fila.sets.length > 0 ? (
+        <details className="rounded-xl border border-slate-200 px-3 text-sm">
+          <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-brand-700">
+            Ver {fila.sets.length === 1 ? '1 set' : `${fila.sets.length} sets`}
+          </summary>
+          <ul className="space-y-2 pb-3">
+            {fila.sets.map((s) => (
+              <li key={s.numero}>
+                <p className="text-xs font-semibold text-slate-600">Set {s.numero}</p>
+                <TotalesLinea totales={s} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
       {propia ? (
         <div className="space-y-2 rounded-xl bg-slate-50 p-3">

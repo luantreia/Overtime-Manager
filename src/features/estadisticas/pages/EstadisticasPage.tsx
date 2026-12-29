@@ -1,19 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PencilSquareIcon } from '@heroicons/react/24/outline';
 import { useJugador } from '../../../app/providers/JugadorContext';
+import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getResumenEstadisticasJugador } from '../services/estadisticasService';
 import ModalSolicitudEstadisticas from '../components/ModalSolicitudEstadisticas';
 import EditorMisNumeros from '../components/EditorMisNumeros';
 import PartidoEstadisticaCard from '../components/PartidoEstadisticaCard';
 import FiltroFuente from '../components/FiltroFuente';
 import UltimoPartidoHero from '../components/UltimoPartidoHero';
-import TotalesCompactos from '../components/TotalesCompactos';
+import EvolucionEstadisticas from '../components/EvolucionEstadisticas';
+import EstadisticasLod from '../components/EstadisticasLod';
+import SelectFiltro from '../components/SelectFiltro';
 import { useMisNumeros } from '../hooks/useMisNumeros';
 import {
+  agruparPorTorneo,
+  anioDe,
+  filtrarPorContexto,
   filtrarPorFuente,
   sumarTotales,
   ultimoQueSuma,
   unificarPartidos,
+  type Contexto,
   type FilaResumenPartido,
   type FuenteFiltro,
 } from '../utils/misPartidos';
@@ -21,10 +28,11 @@ import {
 /**
  * Estadísticas del jugador en UNA sola superficie: cada partido aparece una vez, con su fuente
  * como etiqueta. El filtro de fuente decide qué se suma: los tiles y el hero se recalculan sobre
- * esas filas.
+ * esas filas. Qué partidos entran lo decide el selector de la barra: un equipo, todos o LoD.
  */
 const EstadisticasPage = () => {
   const { jugadorSeleccionado } = useJugador();
+  const { equipos, equipoSeleccionado, modoLod, loading: cargandoEquipos } = useEquipo();
   const jugadorId = jugadorSeleccionado?.id ?? '';
   const mis = useMisNumeros(jugadorId);
 
@@ -33,6 +41,9 @@ const EstadisticasPage = () => {
   const [errorResumen, setErrorResumen] = useState(false);
   const [reintento, setReintento] = useState(0);
   const [fuente, setFuente] = useState<FuenteFiltro>('todas');
+  const [anio, setAnio] = useState('');
+  const [competencia, setCompetencia] = useState('');
+  const [temporada, setTemporada] = useState('');
   const [modalAbierto, setModalAbierto] = useState(false);
 
   useEffect(() => {
@@ -59,12 +70,31 @@ const EstadisticasPage = () => {
     };
   }, [jugadorId, reintento]);
 
-  const todas = useMemo(() => unificarPartidos(resumenFilas, mis.filas), [resumenFilas, mis.filas]);
-  const visibles = useMemo(() => filtrarPorFuente(todas, fuente), [todas, fuente]);
+  const unificadas = useMemo(() => unificarPartidos(resumenFilas, mis.filas), [resumenFilas, mis.filas]);
+  const delContexto = useMemo(() => {
+    let contexto: Contexto = { tipo: 'todos', ids: equipos.map((e) => e.id) };
+    if (modoLod) contexto = { tipo: 'lod' };
+    else if (equipoSeleccionado) contexto = { tipo: 'equipo', id: equipoSeleccionado.id };
+    return filtrarPorContexto(unificadas, contexto);
+  }, [unificadas, modoLod, equipoSeleccionado, equipos]);
+
+  // Cada filtro ofrece sólo lo que queda con los anteriores. Uno que ya no existe (al cambiar de
+  // equipo, por ejemplo) cuenta como «Todas», así nunca queda una lista vacía sin explicación.
+  const distintos = (valores: (string | null)[]) => [...new Set(valores)].filter((v): v is string => Boolean(v));
+  const anios = distintos(delContexto.map(anioDe)).sort().reverse();
+  const anioActual = anios.includes(anio) ? anio : '';
+  const delAnio = delContexto.filter((f) => !anioActual || anioDe(f) === anioActual);
+  const competencias = distintos(delAnio.map((f) => f.competencia)).sort();
+  const competenciaActual = competencias.includes(competencia) ? competencia : '';
+  const deCompetencia = delAnio.filter((f) => !competenciaActual || f.competencia === competenciaActual);
+  const temporadas = competenciaActual ? distintos(deCompetencia.map((f) => f.temporada)) : [];
+  const temporadaActual = temporadas.includes(temporada) ? temporada : '';
+  const todas = deCompetencia.filter((f) => !temporadaActual || f.temporada === temporadaActual);
+  const visibles = filtrarPorFuente(todas, fuente);
   // «Solo tuyo» y «Sin números» no suman: ahí los totales siguen siendo los de todos los partidos.
   const queSuman = fuente === 'propia' || fuente === 'sin_numeros' ? todas : visibles;
-  const totales = useMemo(() => sumarTotales(queSuman), [queSuman]);
-  const ultimo = useMemo(() => ultimoQueSuma(queSuman), [queSuman]);
+  const totales = sumarTotales(queSuman);
+  const ultimo = ultimoQueSuma(queSuman);
   const conteo: Record<FuenteFiltro, number> = {
     todas: todas.length,
     oficial: filtrarPorFuente(todas, 'oficial').length,
@@ -82,7 +112,7 @@ const EstadisticasPage = () => {
     );
   }
 
-  const cargandoLista = cargandoResumen && todas.length === 0;
+  const cargandoLista = cargandoEquipos || (cargandoResumen && todas.length === 0);
 
   let lista;
   if (cargandoLista) {
@@ -97,7 +127,7 @@ const EstadisticasPage = () => {
   } else if (todas.length === 0) {
     lista = (
       <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
-        Todavía no hay estadísticas tuyas. Se cargan desde las planillas de los partidos que jugás, o podés cargar tus
+        {equipoSeleccionado ? `Todavía no hay estadísticas tuyas con ${equipoSeleccionado.nombre}.` : 'Todavía no hay estadísticas tuyas.'} Se cargan desde las planillas de los partidos que jugás, o podés cargar tus
         números en un partido.
       </p>
     );
@@ -109,13 +139,22 @@ const EstadisticasPage = () => {
     );
   } else {
     lista = (
-      <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]">
-        {visibles.map((fila) => (
-          <li key={fila.id} className="min-w-0">
-            <PartidoEstadisticaCard fila={fila} mis={mis} />
-          </li>
+      <div className="space-y-6">
+        {agruparPorTorneo(visibles).map(({ titulo, partidos }) => (
+          <section key={titulo} aria-label={titulo} className="min-w-0 space-y-2">
+            <h3 className="text-sm font-semibold text-slate-700 [overflow-wrap:anywhere]">
+              {titulo} <span className="font-normal text-slate-500">({partidos.length})</span>
+            </h3>
+            <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]">
+              {partidos.map((fila) => (
+                <li key={fila.id} className="min-w-0">
+                  <PartidoEstadisticaCard fila={fila} mis={mis} />
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     );
   }
 
@@ -126,18 +165,22 @@ const EstadisticasPage = () => {
           Estadísticas de {jugadorSeleccionado.nombre ?? 'jugador'}
         </h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500">Tus números por partido. Elegí la fuente para ver los totales de cada una.</p>
-          <button
+          <p className="text-sm text-slate-500">{modoLod
+              ? 'Tu ranking en League of Dodgeball. Para ver un equipo, usá la barra de arriba.'
+              : `Tus números ${equipoSeleccionado ? `con ${equipoSeleccionado.nombre}` : 'con todos tus equipos'}. Para cambiar de equipo o ver LoD, usá la barra de arriba.`}</p>
+          {modoLod ? null : <button
             type="button"
             onClick={() => setModalAbierto(true)}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
           >
             <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
             Solicitar registro
-          </button>
+          </button>}
         </div>
       </header>
 
+      {modoLod ? <EstadisticasLod key={jugadorId} jugadorId={jugadorId} filas={delContexto} /> : (
+      <>
       {errorResumen ? (
         <section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">
           <p>No pudimos cargar las estadísticas de este jugador.</p>
@@ -151,8 +194,16 @@ const EstadisticasPage = () => {
         </section>
       ) : null}
 
+      <div className={`grid grid-cols-2 gap-3 ${temporadas.length > 1 ? 'sm:grid-cols-3' : ''}`}>
+        <SelectFiltro etiqueta="Año" valor={anioActual} onChange={setAnio} opciones={[{ valor: '', texto: 'Todos' }, ...anios.map((a) => ({ valor: a, texto: a }))]} />
+        <SelectFiltro etiqueta="Competencia" valor={competenciaActual} onChange={setCompetencia} opciones={[{ valor: '', texto: 'Todas' }, ...competencias.map((c) => ({ valor: c, texto: c }))]} />
+        {temporadas.length > 1 ? (
+          <SelectFiltro etiqueta="Temporada" valor={temporadaActual} onChange={setTemporada} opciones={[{ valor: '', texto: 'Todas' }, ...temporadas.map((t) => ({ valor: t, texto: t }))]} />
+        ) : null}
+      </div>
+
       <UltimoPartidoHero fila={ultimo} />
-      <TotalesCompactos totales={totales} />
+      <EvolucionEstadisticas filas={queSuman} totales={totales} />
 
       <section aria-labelledby="mis-partidos" className="min-w-0 space-y-3">
         <FiltroFuente valor={fuente} onChange={setFuente} conteo={conteo} />
@@ -180,6 +231,8 @@ const EstadisticasPage = () => {
 
         {lista}
       </section>
+      </>
+      )}
 
       <EditorMisNumeros mis={mis} />
 

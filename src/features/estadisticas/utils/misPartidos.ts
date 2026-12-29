@@ -13,6 +13,12 @@ export type Origen = FuenteResuelta | 'propia' | 'sin_numeros';
 export type FuenteFiltro = 'todas' | Origen;
 
 /** Fila de `estadisticasPorPartido` del backend (filasJugadorService.js). */
+export interface Ref {
+  _id: string;
+  nombre: string;
+}
+export type DetalleSet = Totales & { numero: number };
+
 export interface FilaResumenPartido {
   _id: string;
   fecha: string | null;
@@ -23,6 +29,14 @@ export interface FilaResumenPartido {
   hits: number;
   outs: number;
   catches: number;
+  /** Con qué equipo jugó. */
+  equipo?: Ref | null;
+  /** Partido con ranking LoD. */
+  lod?: boolean;
+  competencia?: Ref | null;
+  temporada?: Ref | null;
+  fase?: Ref | null;
+  sets?: DetalleSet[];
 }
 
 export interface PartidoUnificado {
@@ -42,6 +56,13 @@ export interface PartidoUnificado {
   /** Para avisar cuando la planilla propia no coincide con lo que suma. */
   oficial: Totales | null;
   equipo: Totales | null;
+  /** Con qué equipo jugó; vacío si sólo se saben los dos que jugaron el partido. */
+  equiposPosibles: string[];
+  lod: boolean;
+  temporada: string | null;
+  fase: string | null;
+  /** Vacío si se cargó sólo el total del partido. */
+  sets: DetalleSet[];
 }
 
 export interface TotalesFiltrados extends Totales {
@@ -69,6 +90,11 @@ const porFechaDesc = (a: PartidoUnificado, b: PartidoUnificado) =>
   Number(b.fechaConfirmada) - Number(a.fechaConfirmada) ||
   (fechaDePartido(b.fecha)?.getTime() ?? 0) - (fechaDePartido(a.fecha)?.getTime() ?? 0);
 
+/** Sin fila del resumen no se sabe con cuál jugó: el de la planilla o, si no, los dos del partido. */
+const equiposDe = (mis: FilaMisNumeros | undefined): string[] =>
+  (mis?.equipo?.equipo ? [mis.equipo.equipo] : [mis?.partido.equipoLocal, mis?.partido.equipoVisitante])
+    .flatMap((e) => (e?._id ? [e._id] : []));
+
 export const unificarPartidos = (
   resumen: FilaResumenPartido[],
   misNumeros: FilaMisNumeros[],
@@ -83,13 +109,18 @@ export const unificarPartidos = (
       fecha: f.fecha ?? mis?.partido.fecha ?? null,
       fechaConfirmada: f.fechaConfirmada ?? true,
       nombre: f.nombrePartido || nombreDePartido(mis?.partido),
-      competencia: mis?.partido.competencia?.nombre ?? null,
+      competencia: f.competencia?.nombre ?? mis?.partido.competencia?.nombre ?? null,
       fuente: f.fuente,
       totales: { throws: f.throws, hits: f.hits, outs: f.outs, catches: f.catches },
       partido: mis?.partido ?? null,
       propia: mis?.propia ?? null,
       oficial: mis?.oficial ?? null,
       equipo: mis?.equipo?.totales ?? null,
+      equiposPosibles: f.equipo ? [f.equipo._id] : equiposDe(mis),
+      lod: f.lod ?? mis?.partido.isRanked ?? false,
+      temporada: f.temporada?.nombre ?? null,
+      fase: f.fase?.nombre ?? null,
+      sets: f.sets ?? [],
     });
   }
 
@@ -108,6 +139,11 @@ export const unificarPartidos = (
       propia: mis.propia,
       oficial: mis.oficial,
       equipo: mis.equipo?.totales ?? null,
+      equiposPosibles: equiposDe(mis),
+      lod: mis.partido.isRanked ?? false,
+      temporada: null,
+      fase: null,
+      sets: [],
     });
   }
 
@@ -164,4 +200,55 @@ export const APORTE_LABEL: Record<Aporte['estado'], { texto: string; clase: stri
   pendiente: { texto: 'Esperando al DT', clase: 'bg-amber-100 text-amber-800' },
   aceptado: { texto: 'Aceptado por el DT', clase: 'bg-emerald-100 text-emerald-800' },
   descartado: { texto: 'Descartado por el DT', clase: 'bg-slate-100 text-slate-700' },
+};
+
+/** Qué partidos se miran según el selector de la barra. */
+export type Contexto = { tipo: 'lod' } | { tipo: 'equipo'; id: string } | { tipo: 'todos'; ids: string[] };
+
+/**
+ * Los de LoD van aparte porque se juegan con equipos armados en el momento. La excepción es un
+ * partido rankeado que jugaste con uno de tus equipos: cuenta en los dos lados.
+ */
+export const filtrarPorContexto = (filas: PartidoUnificado[], contexto: Contexto): PartidoUnificado[] => {
+  if (contexto.tipo === 'lod') return filas.filter((f) => f.lod);
+  if (contexto.tipo === 'equipo') return filas.filter((f) => f.equiposPosibles.includes(contexto.id));
+  return filas.filter((f) => !f.lod || f.equiposPosibles.some((id) => contexto.ids.includes(id)));
+};
+
+export const anioDe = (f: PartidoUnificado): string =>
+  f.fechaConfirmada ? String(fechaDePartido(f.fecha)?.getFullYear() ?? '') : '';
+
+export type Metrica = keyof Totales | 'efectividad';
+export const METRICA_LABEL: Record<Metrica, string> = { ...CAMPO_LABEL, efectividad: 'Efectividad' };
+
+/** Efectividad: qué porcentaje de los throws terminó en hit. */
+export const valorDe = (t: Totales, metrica: Metrica): number =>
+  metrica === 'efectividad' ? (t.throws ? Math.round((t.hits / t.throws) * 100) : 0) : t[metrica];
+
+const MAX_MESES = 12;
+
+/** Totales en el tiempo, del más viejo al más nuevo: por mes, o por año si los meses no entran. */
+export const evolucion = (filas: PartidoUnificado[]) => {
+  const conDia = filas.filter((f) => f.totales && f.fechaConfirmada && fechaDePartido(f.fecha));
+  const mesDe = (f: PartidoUnificado) => diaPartido(f.fecha).slice(0, 7);
+  const por: 'mes' | 'año' = new Set(conDia.map(mesDe)).size > MAX_MESES ? 'año' : 'mes';
+  const claveDe = por === 'mes' ? mesDe : anioDe;
+  const puntos = [...new Set(conDia.map(claveDe))].sort().map((clave) => ({
+    clave,
+    etiqueta: por === 'mes'
+      ? new Date(`${clave}-01T00:00:00`).toLocaleDateString('es-AR', { month: 'short', year: '2-digit' })
+      : clave,
+    totales: sumarTotales(conDia.filter((f) => claveDe(f) === clave)),
+  }));
+  return { por, puntos };
+};
+
+/** Agrupa por competencia y temporada, en el orden en que vienen (lo más nuevo primero). */
+export const agruparPorTorneo = (filas: PartidoUnificado[]) => {
+  const grupos = new Map<string, PartidoUnificado[]>();
+  for (const f of filas) {
+    const titulo = [f.competencia ?? 'Sin competencia', f.temporada].filter(Boolean).join(' · ');
+    grupos.set(titulo, [...(grupos.get(titulo) ?? []), f]);
+  }
+  return [...grupos].map(([titulo, partidos]) => ({ titulo, partidos }));
 };

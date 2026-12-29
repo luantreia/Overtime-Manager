@@ -6,12 +6,13 @@ import CalendarioSemanal, { lunesDe, type EventoCalendario } from '../../../shar
 import EntrenamientoRespuestaCard from '../../entrenamientos/components/EntrenamientoRespuestaCard';
 import { admiteRespuesta, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
 import type { PartidoMapeado } from '../../partidos/services/partidoService';
+import { conSigno, type EventoLod } from '../../lod/utils/lodJugador';
 
 type Props = {
   entrenamientos: MiEntrenamiento[];
   partidosPorEquipo: Record<string, PartidoMapeado[]>;
-  /** `null` = todos mis equipos. */
-  equipoId: string | null;
+  /** Partidos LoD y lobbies de La Plaza. */
+  lod: EventoLod[];
   cargando: boolean;
   onRespuesta: (id: string, respuesta: MiEntrenamiento['respuesta']) => void;
 };
@@ -26,8 +27,11 @@ const marcaDe = (e: MiEntrenamiento): EventoCalendario['marca'] => {
   return admiteRespuesta(e) ? { texto: '¿Vas?', tono: 'pendiente' } : undefined;
 };
 
-/** La semana del jugador: entrenamientos (se responde desde acá) y partidos de sus equipos. */
-const CalendarioSection = ({ entrenamientos, partidosPorEquipo, equipoId, cargando, onRespuesta }: Props) => {
+/**
+ * La semana del jugador con todo junto: entrenamientos (se responde desde acá), partidos de todos
+ * sus equipos y LoD. No depende del selector, para no tener que ir cambiando a ver qué hay.
+ */
+const CalendarioSection = ({ entrenamientos, partidosPorEquipo, lod, cargando, onRespuesta }: Props) => {
   const navigate = useNavigate();
   const [semana, setSemana] = useState(() => lunesDe(new Date()));
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -35,12 +39,11 @@ const CalendarioSection = ({ entrenamientos, partidosPorEquipo, equipoId, cargan
 
   const eventos = useMemo<EventoCalendario[]>(() => {
     const deEntrenamientos = entrenamientos
-      .filter((e) => !equipoId || e.equipo?._id === equipoId)
       .map((e): EventoCalendario => ({
         id: e._id,
         inicio: new Date(e.fecha),
         titulo: e.titulo || 'Entrenamiento',
-        detalle: (equipoId ? e.lugar : e.equipo?.nombre) || undefined,
+        detalle: [e.equipo?.nombre, e.lugar].filter(Boolean).join(' · ') || undefined,
         tono: 'entrenamiento',
         semanal: e.semanal,
         cancelado: e.estado === 'cancelado',
@@ -50,7 +53,6 @@ const CalendarioSection = ({ entrenamientos, partidosPorEquipo, equipoId, cargan
     // Un partido entre dos equipos míos viene en las dos listas: se muestra una vez.
     const partidos = new Map(
       Object.entries(partidosPorEquipo)
-        .filter(([id]) => !equipoId || id === equipoId)
         .flatMap(([, lista]) => lista.map((p) => [p.id, p] as const)),
     );
     const dePartidos = [...partidos.values()].flatMap((p): EventoCalendario[] => {
@@ -66,8 +68,20 @@ const CalendarioSection = ({ entrenamientos, partidosPorEquipo, equipoId, cargan
       onClick: () => navigate(`/partidos/${p.id}`),
       }] : [];
     });
-    return [...deEntrenamientos, ...dePartidos];
-  }, [entrenamientos, partidosPorEquipo, equipoId, navigate]);
+    // Uno rankeado jugado con un equipo mío ya vino arriba.
+    const deLod = lod.filter((e) => !partidos.has(e.id)).map((e): EventoCalendario => ({
+      id: e.id,
+      inicio: e.momento,
+      sinHora: e.sinHora,
+      titulo: e.titulo,
+      detalle: e.detalle,
+      tono: 'partido',
+      cancelado: e.cancelado,
+      marca: e.delta !== null ? { texto: `${conSigno(e.delta)} de rating`, tono: e.delta < 0 ? 'mal' : 'bien' } : undefined,
+      onClick: () => navigate(e.to),
+    }));
+    return [...deEntrenamientos, ...dePartidos, ...deLod];
+  }, [entrenamientos, partidosPorEquipo, lod, navigate]);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-labelledby="titulo-semana">

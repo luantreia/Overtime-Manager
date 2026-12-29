@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import EntrenamientoRespuestaCard from '../components/EntrenamientoRespuestaCard';
 import { getMisEntrenamientos, type MiEntrenamiento } from '../services/entrenamientoService';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import AvisoModoLod from '../../lod/components/AvisoModoLod';
 
 // Ventana de "pasados" que se muestra por defecto. Lo viejo queda detrás de "Ver todos".
 const DIAS_PASADOS_VISIBLES = 30;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 const EntrenamientosPage = () => {
-  const { equipoSeleccionado, modoTodos } = useEquipo();
+  const { equipoSeleccionado, modoTodos, modoLod } = useEquipo();
   const [items, setItems] = useState<MiEntrenamiento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +61,9 @@ const EntrenamientosPage = () => {
               : null}
         </p>
       </header>
-      {loading ? (
+      {modoLod ? (
+        <AvisoModoLod titulo="LoD no tiene entrenamientos" texto="Los entrenamientos son de tus equipos. Arriba tenés elegido LoD." />
+      ) : loading ? (
         <div className="space-y-3">
           {Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-200" />

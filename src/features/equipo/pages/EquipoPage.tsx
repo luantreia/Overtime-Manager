@@ -1,10 +1,11 @@
 import EquipoCard from '../../../shared/components/EquipoCard/EquipoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import AvisoModoLod from '../../lod/components/AvisoModoLod';
 
 const EquipoPage = () => {
   const { jugadorSeleccionado } = useJugador();
-  const { equipos, equipoSeleccionado, modoTodos, loading, error, recargarEquipos } = useEquipo();
+  const { equipos, equipoSeleccionado, modoTodos, modoLod, loading, error, recargarEquipos } = useEquipo();
 
   if (!jugadorSeleccionado) {
     return (
@@ -37,6 +38,8 @@ const EquipoPage = () => {
             Reintentar
           </button>
         </div>
+      ) : modoLod ? (
+        <AvisoModoLod titulo="En LoD no hay plantel fijo" texto="Los equipos se arman en cada partido. Arriba tenés elegido LoD." />
       ) : modoTodos ? (
         <div className="grid gap-6 md:grid-cols-2">
           {equipos.map((equipo) => (

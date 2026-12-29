@@ -4,6 +4,7 @@ import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../services/partidoService';
+import PartidosLod from '../components/PartidosLod';
 import MisConvocatorias from '../../convocatorias/MisConvocatorias';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
@@ -26,6 +27,7 @@ const PartidosPage = () => {
     equipos,
     equipoSeleccionado,
     modoTodos,
+    modoLod,
     loading: cargandoEquipos,
     error: errorEquipos,
     recargarEquipos,
@@ -234,13 +236,18 @@ const PartidosPage = () => {
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Partidos</h1>
         <p className="text-sm text-slate-500">
-          Próximos partidos y resultados. Para cambiar de equipo, usá la barra de arriba.
+          Próximos partidos y resultados. Para cambiar de equipo o ver LoD, usá la barra de arriba.
         </p>
       </header>
 
-      <MisConvocatorias />
-
-      {contenidoListas}
+      {modoLod ? (
+        <PartidosLod jugadorId={jugadorSeleccionado.id} />
+      ) : (
+        <>
+          <MisConvocatorias />
+          {contenidoListas}
+        </>
+      )}
     </div>
   );
 };
