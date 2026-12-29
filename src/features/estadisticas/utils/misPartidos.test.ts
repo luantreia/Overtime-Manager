@@ -3,7 +3,6 @@ import {
   fechaVisible,
   filtrarPorFuente,
   sumarTotales,
-  ultimoQueSuma,
   unificarPartidos,
   type FilaResumenPartido,
   type FuenteFiltro,
@@ -92,18 +91,12 @@ describe('filtrarPorFuente y sumarTotales', () => {
     expect(cuantos('oficial') + cuantos('planilla') + cuantos('propia') + cuantos('sin_numeros')).toBe(cuantos('todas'));
   });
 
-  it('ni la fecha de relleno ni una futura ganan como último partido', () => {
+  it('la fecha de relleno queda al final y se muestra a confirmar', () => {
     const [p1, p2] = resumen;
     const relleno = { ...p1, _id: 'r', fecha: '2026-12-31', fechaConfirmada: false };
     const futuro = { ...p1, _id: 'f', fecha: '2026-12-30' };
     const todas = unificarPartidos([relleno, futuro, p1, p2], []);
     expect(todas.map((f) => f.id)).toEqual(['f', 'p1', 'p2', 'r']);
-    expect(ultimoQueSuma(todas, new Date('2026-06-01'))?.id).toBe('p1');
-    expect(ultimoQueSuma(unificarPartidos([relleno], []))?.id).toBe('r');
     expect(fechaVisible(relleno.fecha, false)).toBe('Fecha a confirmar');
-  });
-
-  it('el hero es el último partido que suma, no uno sólo propio', () => {
-    expect(ultimoQueSuma(filas)?.id).toBe('p1');
   });
 });

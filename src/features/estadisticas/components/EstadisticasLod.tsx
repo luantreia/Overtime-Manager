@@ -5,6 +5,7 @@ import TotalesCompactos from './TotalesCompactos';
 import { TotalesLinea } from './PartidoEstadisticaCard';
 import { useLodJugador } from '../../lod/hooks/useLodJugador';
 import LineaTiempo from './LineaTiempo';
+import MarcoEstadisticas from './MarcoEstadisticas';
 import { carrilesDeRating, cuartoDe, nombreCuarto, sinTablaPropia, tramoDelHistorico, type LineaRanking } from '../../lod/utils/lineasRating';
 import { getCuartos, getDetalleRanking, getPuesto, type AmbitoRanking } from '../../lod/services/lodJugadorService';
 import { conSigno, RESULTADO_LABEL } from '../../lod/utils/lodJugador';
@@ -29,7 +30,7 @@ const cargarLinea = async (jugadorId: string, id: string, nombre: string, donde:
  * competencias; «Ranking» elige de cuál son los números y la lista de partidos.
  * `filas` son los números cargados (throws, hits…) de los partidos LoD, si los hay.
  */
-const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: PartidoUnificado[] }) => {
+const EstadisticasLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jugador: string; filas: PartidoUnificado[] }) => {
   const { datos, cargando, error, recargar } = useLodJugador(jugadorId);
   const [ambito, setAmbito] = useState('');
   const [nivel, setNivel] = useState('');
@@ -98,7 +99,7 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
     </section>
   );
   const esperando = (
-    <div role="status" className="h-40 animate-pulse rounded-2xl bg-slate-200"><span className="sr-only">Cargando ranking…</span></div>
+    <div role="status" className="min-h-40 flex-1 animate-pulse rounded-2xl bg-slate-200"><span className="sr-only">Cargando ranking…</span></div>
   );
 
   if (error) return reintentar(recargar);
@@ -120,30 +121,39 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
   const conNumeros = historial.flatMap((h) => filaDe.get(h.partidoId!._id) ?? []);
   const nombrePartido = new Map((datos?.partidos ?? []).map((p) => [p._id, p.competencia?.nombre ?? 'La Plaza']));
 
-  let cuerpo;
-  if (!actual) cuerpo = esperando;
-  else if (!actual.lineas) cuerpo = reintentar(() => setIntento((i) => i + 1));
-  else if (!rating || !rating.matchesPlayed) cuerpo = <p className={VACIO}>No jugaste partidos de este ranking en esa temporada. Probá con otro en «Ranking».</p>;
+  const nombreAmbito = ambitos.find((a) => a.id === ambitoActual)?.nombre ?? 'Global';
+  const activos = [ambitoActual !== (ambitos[0]?.id ?? ''), elegido !== niveles[0], temporadaActual !== ''].filter(Boolean).length;
+
+  let evolucion;
+  let partidos;
+  if (!actual) evolucion = partidos = esperando;
+  else if (!actual.lineas) evolucion = partidos = reintentar(() => setIntento((i) => i + 1));
   else {
+    const sinPartidos = <p className={VACIO}>No jugaste partidos de este ranking en esa temporada. Probá con otro en «Filtros».</p>;
     const tiles = [
-      ['Rating', n(rating.rating)],
+      ['Rating', rating ? n(rating.rating) : '–'],
       ['Puesto', actual.puesto && !linea?.esTramo ? `${actual.puesto}.º` : '–'],
-      ['Partidos', n(rating.matchesPlayed)],
-      [rating.draws ? 'Gan. – emp. – perd.' : 'Gan. – perd.', [rating.wins, ...(rating.draws ? [rating.draws] : []), rating.losses].join(' – ')],
+      ['Partidos', n(rating?.matchesPlayed ?? 0)],
+      [rating?.draws ? 'G – E – P' : 'G – P', rating ? [rating.wins, ...(rating.draws ? [rating.draws] : []), rating.losses].join(' – ') : '–'],
     ];
-    cuerpo = (
+    evolucion = (
       <>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+        <dl className="grid shrink-0 grid-cols-4 gap-1 sm:gap-4">
           {tiles.map(([titulo, valor]) => (
-            <div key={titulo} className="min-w-0 rounded-2xl border border-slate-200 bg-white px-1 py-3 text-center shadow-card">
-              <dt className="text-xs text-slate-500">{titulo}</dt>
-              <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900 sm:text-xl">{valor}</dd>
+            <div key={titulo} className="min-w-0 rounded-xl border border-slate-200 bg-white py-1.5 text-center shadow-card sm:py-3">
+              <dt className="text-2xs text-slate-600 sm:text-xs">{titulo}</dt>
+              <dd className="text-base font-semibold tabular-nums text-slate-900 sm:text-xl">{valor}</dd>
             </div>
           ))}
         </dl>
+        {carriles.length ? <LineaTiempo titulo="Rating, partido a partido" bajada={[nombreAmbito, elegido?.texto, temporadaActual ? nombreCuarto(temporadaActual) : 'Histórico'].join(' · ')} carriles={carriles} formato={String} activo={ambitoActual} /> : sinPartidos}
+      </>
+    );
+    partidos = !historial.length ? sinPartidos : (
+      <>
         {conNumeros.some((f) => f.totales) ? <TotalesCompactos totales={sumarTotales(conNumeros)} /> : null}
         <section aria-labelledby="partidos-lod" className="space-y-3">
-          <h2 id="partidos-lod" className="text-lg font-semibold text-slate-900">Partidos que movieron tu rating</h2>
+          <h2 id="partidos-lod" className="text-base font-semibold text-slate-900">Partidos que movieron tu rating</h2>
           <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-card">
             {historial.map((h) => {
               const partido = h.partidoId!;
@@ -171,20 +181,29 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
   }
 
   return (
-    <div className="min-w-0 space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <SelectFiltro etiqueta="Ranking" valor={ambitoActual} onChange={setAmbito} opciones={ambitos.map((a) => ({ valor: a.id, texto: a.nombre }))} />
-        <SelectFiltro etiqueta="Modalidad" valor={elegido?.clave ?? ''} onChange={setNivel} opciones={niveles.map((x) => ({ valor: x.clave, texto: x.texto }))} />
-        <SelectFiltro
-          etiqueta="Temporada"
-          valor={temporadaActual}
-          onChange={setTemporada}
-          opciones={[{ valor: '', texto: 'Histórico' }, ...opcionesCuarto.map((c) => ({ valor: c, texto: nombreCuarto(c) }))]}
-        />
-      </div>
-      {actual && carriles.length ? <LineaTiempo titulo="Rating, partido a partido" carriles={carriles} formato={String} activo={ambitoActual} /> : null}
-      {cuerpo}
-    </div>
+    <MarcoEstadisticas
+      jugador={jugador}
+      activos={activos}
+      onLimpiar={() => {
+        setAmbito('');
+        setNivel('');
+        setTemporada('');
+      }}
+      filtros={
+        <>
+          <SelectFiltro etiqueta="Ranking" valor={ambitoActual} onChange={setAmbito} opciones={ambitos.map((a) => ({ valor: a.id, texto: a.nombre }))} />
+          <SelectFiltro etiqueta="Modalidad" valor={elegido?.clave ?? ''} onChange={setNivel} opciones={niveles.map((x) => ({ valor: x.clave, texto: x.texto }))} />
+          <SelectFiltro
+            etiqueta="Temporada"
+            valor={temporadaActual}
+            onChange={setTemporada}
+            opciones={[{ valor: '', texto: 'Histórico' }, ...opcionesCuarto.map((c) => ({ valor: c, texto: nombreCuarto(c) }))]}
+          />
+        </>
+      }
+      evolucion={evolucion}
+      partidos={partidos}
+    />
   );
 };
 

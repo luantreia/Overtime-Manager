@@ -173,16 +173,6 @@ export const sumarTotales = (filas: PartidoUnificado[]): TotalesFiltrados =>
     { partidos: 0, ...SIN_TOTALES },
   );
 
-/**
- * Último partido jugado que suma (la lista ya viene de más nuevo a más viejo). Uno con fecha futura
- * o sin confirmar sólo queda si no hay otro.
- */
-export const ultimoQueSuma = (filas: PartidoUnificado[], ahora = new Date()): PartidoUnificado | null => {
-  const suman = filas.filter((f) => f.totales !== null);
-  const jugado = (f: PartidoUnificado) => f.fechaConfirmada && (fechaDePartido(f.fecha) ?? ahora) <= ahora;
-  return suman.find(jugado) ?? suman[0] ?? null;
-};
-
 /** Referencia de partido para las acciones aunque el resumen no haya traído el partido completo. */
 export const refDelPartido = (f: PartidoUnificado): PartidoRef =>
   f.partido ?? { _id: f.id, fecha: f.fecha ?? "", fechaConfirmada: f.fechaConfirmada, estado: "", competencia: f.competencia ? { _id: "", nombre: f.competencia } : null };

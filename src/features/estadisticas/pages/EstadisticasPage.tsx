@@ -7,7 +7,7 @@ import ModalSolicitudEstadisticas from '../components/ModalSolicitudEstadisticas
 import EditorMisNumeros from '../components/EditorMisNumeros';
 import PartidoEstadisticaCard from '../components/PartidoEstadisticaCard';
 import FiltroFuente from '../components/FiltroFuente';
-import UltimoPartidoHero from '../components/UltimoPartidoHero';
+import MarcoEstadisticas from '../components/MarcoEstadisticas';
 import TotalesPorMetrica from '../components/TotalesPorMetrica';
 import EstadisticasLod from '../components/EstadisticasLod';
 import SelectFiltro from '../components/SelectFiltro';
@@ -18,16 +18,16 @@ import {
   filtrarPorContexto,
   filtrarPorFuente,
   sumarTotales,
-  ultimoQueSuma,
   unificarPartidos,
   type Contexto,
   type FilaResumenPartido,
   type FuenteFiltro,
+  ORIGEN_LABEL,
 } from '../utils/misPartidos';
 
 /**
  * Estadísticas del jugador en UNA sola superficie: cada partido aparece una vez, con su fuente
- * como etiqueta. El filtro de fuente decide qué se suma: los tiles y el hero se recalculan sobre
+ * como etiqueta. El filtro de fuente decide qué se suma: los totales y el gráfico se recalculan sobre
  * esas filas. Qué partidos entran lo decide el selector de la barra: un equipo, todos o LoD.
  */
 const EstadisticasPage = () => {
@@ -94,7 +94,6 @@ const EstadisticasPage = () => {
   // «Solo tuyo» y «Sin números» no suman: ahí los totales siguen siendo los de todos los partidos.
   const queSuman = fuente === 'propia' || fuente === 'sin_numeros' ? todas : visibles;
   const totales = sumarTotales(queSuman);
-  const ultimo = ultimoQueSuma(queSuman);
   const conteo: Record<FuenteFiltro, number> = {
     todas: todas.length,
     oficial: filtrarPorFuente(todas, 'oficial').length,
@@ -114,6 +113,8 @@ const EstadisticasPage = () => {
 
   const cargandoLista = cargandoEquipos || (cargandoResumen && todas.length === 0);
 
+  const textoVacio = `${equipoSeleccionado ? `Todavía no hay estadísticas tuyas con ${equipoSeleccionado.nombre}.` : 'Todavía no hay estadísticas tuyas.'} Se cargan desde las planillas de los partidos que jugás, o podés cargar tus números en un partido.`;
+
   let lista;
   if (cargandoLista) {
     lista = (
@@ -127,8 +128,7 @@ const EstadisticasPage = () => {
   } else if (todas.length === 0) {
     lista = (
       <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
-        {equipoSeleccionado ? `Todavía no hay estadísticas tuyas con ${equipoSeleccionado.nombre}.` : 'Todavía no hay estadísticas tuyas.'} Se cargan desde las planillas de los partidos que jugás, o podés cargar tus
-        números en un partido.
+        {textoVacio}
       </p>
     );
   } else if (visibles.length === 0) {
@@ -142,9 +142,9 @@ const EstadisticasPage = () => {
       <div className="space-y-6">
         {agruparPorTorneo(visibles).map(({ titulo, partidos }) => (
           <section key={titulo} aria-label={titulo} className="min-w-0 space-y-2">
-            <h3 className="text-sm font-semibold text-slate-700 [overflow-wrap:anywhere]">
+            <h2 className="text-sm font-semibold text-slate-700 [overflow-wrap:anywhere]">
               {titulo} <span className="font-normal text-slate-500">({partidos.length})</span>
-            </h3>
+            </h2>
             <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]">
               {partidos.map((fila) => (
                 <li key={fila.id} className="min-w-0">
@@ -158,80 +158,90 @@ const EstadisticasPage = () => {
     );
   }
 
-  return (
-    <div className="min-w-0 space-y-6">
-      <header className="flex min-w-0 flex-col gap-3">
-        <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
-          Estadísticas de {jugadorSeleccionado.nombre ?? 'jugador'}
-        </h1>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500">{modoLod
-              ? 'Tu ranking en League of Dodgeball. Para ver un equipo, usá la barra de arriba.'
-              : `Tus números ${equipoSeleccionado ? `con ${equipoSeleccionado.nombre}` : 'con todos tus equipos'}. Para cambiar de equipo o ver LoD, usá la barra de arriba.`}</p>
-          {modoLod ? null : <button
-            type="button"
-            onClick={() => setModalAbierto(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-          >
-            <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
-            Solicitar registro
-          </button>}
-        </div>
-      </header>
-
-      {modoLod ? <EstadisticasLod key={jugadorId} jugadorId={jugadorId} filas={delContexto} /> : (
-      <>
+  const nombre = jugadorSeleccionado.nombre ?? 'jugador';
+  const alertas = (
+    <>
       {errorResumen ? (
-        <section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">
-          <p>No pudimos cargar las estadísticas de este jugador.</p>
-          <button
-            type="button"
-            onClick={() => setReintento((n) => n + 1)}
-            className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800"
-          >
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">
+          No pudimos cargar las estadísticas de este jugador.
+          <button type="button" onClick={() => setReintento((n) => n + 1)} className="min-h-[44px] shrink-0 font-semibold underline">
             Reintentar
           </button>
-        </section>
+        </div>
       ) : null}
-
-      <div className={`grid grid-cols-2 gap-3 ${temporadas.length > 1 ? 'sm:grid-cols-3' : ''}`}>
-        <SelectFiltro etiqueta="Año" valor={anioActual} onChange={setAnio} opciones={[{ valor: '', texto: 'Todos' }, ...anios.map((a) => ({ valor: a, texto: a }))]} />
-        <SelectFiltro etiqueta="Competencia" valor={competenciaActual} onChange={setCompetencia} opciones={[{ valor: '', texto: 'Todas' }, ...competencias.map((c) => ({ valor: c, texto: c }))]} />
-        {temporadas.length > 1 ? (
-          <SelectFiltro etiqueta="Temporada" valor={temporadaActual} onChange={setTemporada} opciones={[{ valor: '', texto: 'Todas' }, ...temporadas.map((t) => ({ valor: t, texto: t }))]} />
-        ) : null}
-      </div>
-
-      <UltimoPartidoHero fila={ultimo} />
-      <TotalesPorMetrica filas={queSuman} totales={totales} />
-
-      <section aria-labelledby="mis-partidos" className="min-w-0 space-y-3">
-        <FiltroFuente valor={fuente} onChange={setFuente} conteo={conteo} />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="mis-partidos" className="text-lg font-semibold text-slate-900">Mis partidos</h2>
-          <button
-            type="button"
-            onClick={() => void mis.abrirElegirPartido()}
-            disabled={mis.ocupado}
-            className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-brand-600 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Cargar un partido
+      {mis.errorCarga ? (
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">
+          No pudimos cargar tus números.
+          <button type="button" onClick={() => void mis.recargar()} className="min-h-[44px] shrink-0 font-semibold underline">
+            Reintentar
           </button>
         </div>
+      ) : null}
+    </>
+  );
+  const puestos = [anioActual, competenciaActual, temporadaActual, fuente === 'todas' ? '' : ORIGEN_LABEL[fuente]].filter(Boolean);
+  // Los que no suman no cambian el gráfico: ahí no se anuncian.
+  const puestosQueSuman = queSuman === todas && fuente !== 'todas' ? puestos.slice(0, -1) : puestos;
 
-        {mis.errorCarga ? (
-          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            No pudimos cargar tus números.
-            <button type="button" onClick={() => void mis.recargar()} className="min-h-[44px] font-semibold underline">
-              Reintentar
-            </button>
-          </p>
-        ) : null}
+  let evolucion;
+  if (cargandoLista) {
+    evolucion = <div role="status" className="min-h-0 flex-1 animate-pulse rounded-2xl bg-slate-200"><span className="sr-only">Cargando estadísticas…</span></div>;
+  } else if (totales.partidos === 0) {
+    evolucion = errorResumen ? null : (
+      <p className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 text-center text-sm text-slate-600">
+        {todas.length > 0 ? 'Ninguno de estos partidos tiene números que sumen. Los ves en «Partidos».' : textoVacio}
+      </p>
+    );
+  } else evolucion = <TotalesPorMetrica filas={queSuman} totales={totales} filtros={puestosQueSuman} />;
 
-        {lista}
-      </section>
-      </>
+  return (
+    <>
+      {modoLod ? <EstadisticasLod key={jugadorId} jugadorId={jugadorId} jugador={nombre} filas={delContexto} /> : (
+        <MarcoEstadisticas
+          jugador={nombre}
+          activos={puestos.length}
+          onLimpiar={() => {
+            setAnio('');
+            setCompetencia('');
+            setTemporada('');
+            setFuente('todas');
+          }}
+          filtros={
+            <>
+              <SelectFiltro etiqueta="Año" valor={anioActual} onChange={setAnio} opciones={[{ valor: '', texto: 'Todos' }, ...anios.map((a) => ({ valor: a, texto: a }))]} />
+              <SelectFiltro etiqueta="Competencia" valor={competenciaActual} onChange={setCompetencia} opciones={[{ valor: '', texto: 'Todas' }, ...competencias.map((c) => ({ valor: c, texto: c }))]} />
+              {temporadas.length > 1 ? (
+                <SelectFiltro etiqueta="Temporada" valor={temporadaActual} onChange={setTemporada} opciones={[{ valor: '', texto: 'Todas' }, ...temporadas.map((t) => ({ valor: t, texto: t }))]} />
+              ) : null}
+              <FiltroFuente valor={fuente} onChange={setFuente} conteo={conteo} />
+            </>
+          }
+          evolucion={<>{alertas}{evolucion}</>}
+          partidos={
+            <>
+              {alertas}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void mis.abrirElegirPartido()}
+                  disabled={mis.ocupado}
+                  className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-brand-700 hover:bg-slate-50 disabled:opacity-50 sm:flex-none"
+                >
+                  Cargar un partido
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(true)}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none"
+                >
+                  <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                  Solicitar registro
+                </button>
+              </div>
+              {lista}
+            </>
+          }
+        />
       )}
 
       <EditorMisNumeros mis={mis} />
@@ -242,7 +252,7 @@ const EstadisticasPage = () => {
         jugadorNombre={jugadorSeleccionado.nombre}
         onClose={() => setModalAbierto(false)}
       />
-    </div>
+    </>
   );
 };
 
