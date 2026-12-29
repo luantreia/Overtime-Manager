@@ -4,6 +4,7 @@ import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import { useJugador } from '../../../app/providers/JugadorContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { getPartidos, type PartidoMapeado } from '../services/partidoService';
+import MisConvocatorias from '../../convocatorias/MisConvocatorias';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
 // Inicio del día de hoy en hora local, para comparar con el instante real de cada partido.
@@ -236,6 +237,8 @@ const PartidosPage = () => {
           Próximos partidos y resultados. Para cambiar de equipo, usá la barra de arriba.
         </p>
       </header>
+
+      <MisConvocatorias />
 
       {contenidoListas}
     </div>

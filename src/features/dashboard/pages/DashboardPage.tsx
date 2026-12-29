@@ -11,6 +11,7 @@ import { formatNumber } from '../../../shared/utils/formatNumber';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import EstadisticaCard from '../../../shared/components/EstadisticaCard';
 import { ShieldCheckIcon, ChartBarIcon, ArrowTrendingUpIcon } from '@heroicons/react/24/outline';
+import MisConvocatorias from '../../convocatorias/MisConvocatorias';
 import EntrenamientoRespuestaCard from '../../entrenamientos/components/EntrenamientoRespuestaCard';
 import { admiteRespuesta, getMisEntrenamientos, type MiEntrenamiento } from '../../entrenamientos/services/entrenamientoService';
 import CalendarioSection from '../components/CalendarioSection';
@@ -217,6 +218,7 @@ const DashboardPage = () => {
 
   return (
     <div className="space-y-8">
+      <MisConvocatorias soloPendientes />
       {sinResponder.length > 0 || pendientesBandeja > 0 ? (
         <section aria-label="Pendientes" className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
           <p className="font-semibold">Pendiente</p>
