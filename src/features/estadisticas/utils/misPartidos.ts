@@ -7,14 +7,17 @@ import { diaPartido, fechaDePartido, formatFechaPartido } from '../../../shared/
  * - "Mis números" (el partido completo, con competencia, oficial, planilla propia y aporte).
  */
 
-export type FuenteFiltro = 'todas' | 'oficial' | 'planilla';
 export type FuenteResuelta = 'oficial' | 'planilla';
+/** De dónde salen los números: `propia` y `sin_numeros` no suman a los totales. */
+export type Origen = FuenteResuelta | 'propia' | 'sin_numeros';
+export type FuenteFiltro = 'todas' | Origen;
 
 /** Fila de `estadisticasPorPartido` del backend (filasJugadorService.js). */
 export interface FilaResumenPartido {
   _id: string;
   fecha: string | null;
-  nombrePartido: string;
+  fechaConfirmada?: boolean;
+  nombrePartido: string | null;
   fuente: FuenteResuelta;
   throws: number;
   hits: number;
@@ -25,9 +28,10 @@ export interface FilaResumenPartido {
 export interface PartidoUnificado {
   id: string;
   fecha: string | null;
+  fechaConfirmada: boolean;
   nombre: string;
   competencia: string | null;
-  /** Fuente que suma a los totales. `null`: sólo hay planilla propia, no suma. */
+  /** Fuente que suma a los totales. `null`: sólo hay planilla propia, o todavía no hay números. */
   fuente: FuenteResuelta | null;
   /** Totales de la fuente resuelta. `null` si no suma. */
   totales: Totales | null;
@@ -46,15 +50,23 @@ export interface TotalesFiltrados extends Totales {
 
 const SIN_TOTALES: Totales = { throws: 0, hits: 0, outs: 0, catches: 0 };
 
+/** El día del partido, sin mostrar la fecha de relleno como si fuera real. */
+export const fechaVisible = (fecha: string | null | undefined, confirmada = true): string => {
+  if (!fecha) return 'Sin fecha';
+  return confirmada ? formatFechaPartido(diaPartido(fecha)) : 'Fecha a confirmar';
+};
+
 /** Nombre del partido. Nunca "Local vs Visitante" inventado: si falta, competencia y fecha. */
 export const nombreDePartido = (p: PartidoRef | null | undefined): string => {
   if (!p) return 'Partido sin nombre';
   if (p.nombre) return p.nombre;
-  const contexto = [p.competencia?.nombre, formatFechaPartido(diaPartido(p.fecha))].filter(Boolean).join(' · ');
+  const contexto = [p.competencia?.nombre, fechaVisible(p.fecha, p.fechaConfirmada)].filter(Boolean).join(' · ');
   return contexto || 'Partido sin nombre';
 };
 
+/** Del más nuevo al más viejo; los que no tienen día confirmado, al final. */
 const porFechaDesc = (a: PartidoUnificado, b: PartidoUnificado) =>
+  Number(b.fechaConfirmada) - Number(a.fechaConfirmada) ||
   (fechaDePartido(b.fecha)?.getTime() ?? 0) - (fechaDePartido(a.fecha)?.getTime() ?? 0);
 
 export const unificarPartidos = (
@@ -69,6 +81,7 @@ export const unificarPartidos = (
     porId.set(f._id, {
       id: f._id,
       fecha: f.fecha ?? mis?.partido.fecha ?? null,
+      fechaConfirmada: f.fechaConfirmada ?? true,
       nombre: f.nombrePartido || nombreDePartido(mis?.partido),
       competencia: mis?.partido.competencia?.nombre ?? null,
       fuente: f.fuente,
@@ -80,12 +93,13 @@ export const unificarPartidos = (
     });
   }
 
-  // Partidos donde sólo hay planilla propia: se muestran, pero no suman a los totales.
+  // Sólo planilla propia, o planilla en cero: se muestran, pero no suman a los totales.
   for (const mis of misNumeros) {
     if (porId.has(mis.partido._id)) continue;
     porId.set(mis.partido._id, {
       id: mis.partido._id,
       fecha: mis.partido.fecha,
+      fechaConfirmada: mis.partido.fechaConfirmada ?? true,
       nombre: nombreDePartido(mis.partido),
       competencia: mis.partido.competencia?.nombre ?? null,
       fuente: null,
@@ -100,9 +114,11 @@ export const unificarPartidos = (
   return [...porId.values()].sort(porFechaDesc);
 };
 
-/** Filtra por la fuente que suma. "Todas" no excluye nada. Las filas sin fuente sólo entran en "Todas". */
+export const origenDe = (f: PartidoUnificado): Origen => f.fuente ?? (f.propia ? 'propia' : 'sin_numeros');
+
+/** Cada partido entra en "Todas" y en uno solo de los otros filtros: los conteos cierran. */
 export const filtrarPorFuente = (filas: PartidoUnificado[], fuente: FuenteFiltro): PartidoUnificado[] =>
-  fuente === 'todas' ? filas : filas.filter((f) => f.fuente === fuente);
+  fuente === 'todas' ? filas : filas.filter((f) => origenDe(f) === fuente);
 
 /** Totales de las filas que suman. Los tiles y el hero se calculan sobre esto. */
 export const sumarTotales = (filas: PartidoUnificado[]): TotalesFiltrados =>
@@ -120,20 +136,29 @@ export const sumarTotales = (filas: PartidoUnificado[]): TotalesFiltrados =>
     { partidos: 0, ...SIN_TOTALES },
   );
 
-/** Último partido que suma (la lista ya viene ordenada de más nuevo a más viejo). */
-export const ultimoQueSuma = (filas: PartidoUnificado[]): PartidoUnificado | null =>
-  filas.find((f) => f.totales !== null) ?? null;
+/**
+ * Último partido jugado que suma (la lista ya viene de más nuevo a más viejo). Uno con fecha futura
+ * o sin confirmar sólo queda si no hay otro.
+ */
+export const ultimoQueSuma = (filas: PartidoUnificado[], ahora = new Date()): PartidoUnificado | null => {
+  const suman = filas.filter((f) => f.totales !== null);
+  const jugado = (f: PartidoUnificado) => f.fechaConfirmada && (fechaDePartido(f.fecha) ?? ahora) <= ahora;
+  return suman.find(jugado) ?? suman[0] ?? null;
+};
 
 /** Referencia de partido para las acciones aunque el resumen no haya traído el partido completo. */
 export const refDelPartido = (f: PartidoUnificado): PartidoRef =>
-  f.partido ?? { _id: f.id, fecha: f.fecha ?? "", estado: "", competencia: f.competencia ? { _id: "", nombre: f.competencia } : null };
+  f.partido ?? { _id: f.id, fecha: f.fecha ?? "", fechaConfirmada: f.fechaConfirmada, estado: "", competencia: f.competencia ? { _id: "", nombre: f.competencia } : null };
 
-/** Cómo se muestra la fuente de un partido. */
-export const etiquetaFuente = (fuente: FuenteResuelta | null): string => {
-  if (fuente === 'oficial') return 'Oficial';
-  if (fuente === 'planilla') return 'Planilla del equipo';
-  return 'Solo tuyo';
+/** Cómo se muestra el origen de los números, en la tarjeta y en el filtro. */
+export const ORIGEN_LABEL: Record<Origen, string> = {
+  oficial: 'Oficial',
+  planilla: 'Planilla del equipo',
+  propia: 'Solo tuyo',
+  sin_numeros: 'Sin números',
 };
+
+export const CAMPO_LABEL: Record<keyof Totales, string> = { throws: 'Throws', hits: 'Hits', outs: 'Outs', catches: 'Catches' };
 
 export const APORTE_LABEL: Record<Aporte['estado'], { texto: string; clase: string }> = {
   pendiente: { texto: 'Esperando al DT', clase: 'bg-amber-100 text-amber-800' },

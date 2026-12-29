@@ -22,6 +22,10 @@ const mensajeErrorPartido = (err: unknown): string => {
   return 'No pudimos obtener los datos del partido.';
 };
 
+/** El nombre guardado, salvo el de relleno («Local vs Visitante - Mixto - Foam») de los partidos viejos. */
+const nombreGuardado = (nombre?: string | null) =>
+  nombre && !/(^| - )Local vs | vs Visitante( - |$)/.test(nombre) ? nombre : null;
+
 interface InformacionPartidoProps {
   /** `null` = nada que mostrar todavía. */
   partidoId: string | null;
@@ -183,7 +187,7 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <div>
           <dt className="font-semibold text-slate-700">Nombre</dt>
-          <dd>{partido.nombrePartido || 'Sin nombre'}</dd>
+          <dd>{nombreGuardado(partido.nombrePartido) ?? `${extractEquipoNombre(partido.equipoLocal, 'Local')} vs ${extractEquipoNombre(partido.equipoVisitante, 'Visitante')}`}</dd>
         </div>
         <div>
           <dt className="font-semibold text-slate-700">Ubicación</dt>

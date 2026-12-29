@@ -61,12 +61,16 @@ const EstadisticasPage = () => {
 
   const todas = useMemo(() => unificarPartidos(resumenFilas, mis.filas), [resumenFilas, mis.filas]);
   const visibles = useMemo(() => filtrarPorFuente(todas, fuente), [todas, fuente]);
-  const totales = useMemo(() => sumarTotales(visibles), [visibles]);
-  const ultimo = useMemo(() => ultimoQueSuma(visibles), [visibles]);
+  // «Solo tuyo» y «Sin números» no suman: ahí los totales siguen siendo los de todos los partidos.
+  const queSuman = fuente === 'propia' || fuente === 'sin_numeros' ? todas : visibles;
+  const totales = useMemo(() => sumarTotales(queSuman), [queSuman]);
+  const ultimo = useMemo(() => ultimoQueSuma(queSuman), [queSuman]);
   const conteo: Record<FuenteFiltro, number> = {
     todas: todas.length,
     oficial: filtrarPorFuente(todas, 'oficial').length,
     planilla: filtrarPorFuente(todas, 'planilla').length,
+    propia: filtrarPorFuente(todas, 'propia').length,
+    sin_numeros: filtrarPorFuente(todas, 'sin_numeros').length,
   };
 
   if (!jugadorSeleccionado) {
@@ -148,7 +152,7 @@ const EstadisticasPage = () => {
       ) : null}
 
       <UltimoPartidoHero fila={ultimo} />
-      <TotalesCompactos partidos={totales.partidos} hits={totales.hits} catches={totales.catches} />
+      <TotalesCompactos totales={totales} />
 
       <section aria-labelledby="mis-partidos" className="min-w-0 space-y-3">
         <FiltroFuente valor={fuente} onChange={setFuente} conteo={conteo} />

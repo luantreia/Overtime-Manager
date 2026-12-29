@@ -1,10 +1,14 @@
-import type { FuenteFiltro } from '../utils/misPartidos';
+import { ORIGEN_LABEL, type FuenteFiltro } from '../utils/misPartidos';
 
 const OPCIONES: { valor: FuenteFiltro; texto: string }[] = [
   { valor: 'todas', texto: 'Todas' },
-  { valor: 'oficial', texto: 'Oficial' },
-  { valor: 'planilla', texto: 'Planilla del equipo' },
+  { valor: 'oficial', texto: ORIGEN_LABEL.oficial },
+  { valor: 'planilla', texto: ORIGEN_LABEL.planilla },
+  { valor: 'propia', texto: ORIGEN_LABEL.propia },
+  { valor: 'sin_numeros', texto: ORIGEN_LABEL.sin_numeros },
 ];
+/** Los que no suman sólo aparecen si hay alguno. */
+const OPCIONALES: FuenteFiltro[] = ['propia', 'sin_numeros'];
 
 interface Props {
   valor: FuenteFiltro;
@@ -15,7 +19,7 @@ interface Props {
 
 /**
  * Chips de fuente. Quedan pegados arriba al hacer scroll para poder cambiar la fuente sin volver.
- * Cada chip tiene 44 px de alto. Los totales y el hero se recalculan con la opción elegida.
+ * Cada chip tiene 44 px de alto. Los totales y el hero se recalculan si la opción elegida suma.
  */
 const FiltroFuente = ({ valor, onChange, conteo }: Props) => (
   <div className="sticky top-[var(--alto-header,0px)] z-10 -mx-4 w-auto min-w-0 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
@@ -24,7 +28,7 @@ const FiltroFuente = ({ valor, onChange, conteo }: Props) => (
       aria-label="Filtrar por fuente"
       className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {OPCIONES.map((o) => {
+      {OPCIONES.filter((o) => !OPCIONALES.includes(o.valor) || conteo[o.valor] > 0 || valor === o.valor).map((o) => {
         const activo = valor === o.valor;
         return (
           <button

@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { diaPartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { CAMPOS } from '../services/misNumerosService';
-import { etiquetaFuente, type PartidoUnificado } from '../utils/misPartidos';
+import { CAMPO_LABEL, fechaVisible, ORIGEN_LABEL, origenDe, type PartidoUnificado } from '../utils/misPartidos';
 
 /** Responde "¿cómo me fue?": el último partido que suma, con sus números. */
 const UltimoPartidoHero = ({ fila }: { fila: PartidoUnificado | null }) => {
@@ -17,15 +16,15 @@ const UltimoPartidoHero = ({ fila }: { fila: PartidoUnificado | null }) => {
   return (
     <section aria-label="Último partido" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 [overflow-wrap:anywhere]">
-        Último partido{fila.fecha ? ` · ${formatFechaPartido(diaPartido(fila.fecha))}` : ''}
+        Último partido · {fechaVisible(fila.fecha, fila.fechaConfirmada)}
       </p>
       <h2 className="mt-1 text-lg font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h2>
-      <p className="mt-0.5 text-xs text-slate-500">{etiquetaFuente(fila.fuente)}</p>
+      <p className="mt-0.5 text-xs text-slate-500">{ORIGEN_LABEL[origenDe(fila)]}</p>
 
       <dl className="mt-3 grid grid-cols-[repeat(4,minmax(0,1fr))] gap-2 text-center tabular-nums">
         {CAMPOS.map((c) => (
           <div key={c} className="min-w-0 rounded-xl bg-slate-50 py-2">
-            <dt className="text-xs text-slate-500 [overflow-wrap:anywhere]">{ETIQUETA[c]}</dt>
+            <dt className="text-xs text-slate-500 [overflow-wrap:anywhere]">{CAMPO_LABEL[c]}</dt>
             <dd className="text-lg font-semibold text-slate-900">{t[c]}</dd>
           </div>
         ))}
@@ -39,13 +38,6 @@ const UltimoPartidoHero = ({ fila }: { fila: PartidoUnificado | null }) => {
       </Link>
     </section>
   );
-};
-
-const ETIQUETA: Record<(typeof CAMPOS)[number], string> = {
-  throws: 'Throws',
-  hits: 'Hits',
-  outs: 'Outs',
-  catches: 'Catches',
 };
 
 export default UltimoPartidoHero;

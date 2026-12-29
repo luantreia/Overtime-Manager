@@ -1,32 +1,23 @@
-import { diaPartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { CAMPOS, mismosTotales, type Totales } from '../services/misNumerosService';
-import { APORTE_LABEL, etiquetaFuente, refDelPartido, type PartidoUnificado } from '../utils/misPartidos';
+import { APORTE_LABEL, CAMPO_LABEL, fechaVisible, ORIGEN_LABEL, origenDe, refDelPartido, type Origen, type PartidoUnificado } from '../utils/misPartidos';
 import type { MisNumerosApi } from '../hooks/useMisNumeros';
 
-const ABREVIATURA: Record<keyof Totales, { corta: string; larga: string }> = {
-  throws: { corta: 'T', larga: 'Throws' },
-  hits: { corta: 'H', larga: 'Hits' },
-  outs: { corta: 'O', larga: 'Outs' },
-  catches: { corta: 'C', larga: 'Catches' },
-};
-
-/** T / H / O / C en una fila. El nombre completo queda en el título para lector de pantalla. */
+/** Los cuatro números en una fila, con su nombre completo. */
 export const TotalesLinea = ({ totales, destacado }: { totales: Totales; destacado?: boolean }) => (
-  <ul className={`flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums${destacado ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
+  <ul className={`flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums ${destacado ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
     {CAMPOS.map((c) => (
       <li key={c}>
-        <abbr title={ABREVIATURA[c].larga} className="no-underline text-xs text-slate-500">{ABREVIATURA[c].corta}</abbr>{' '}
-        <span>{totales[c]}</span>
-        <span className="sr-only"> {ABREVIATURA[c].larga}</span>
+        <span className="text-xs text-slate-500">{CAMPO_LABEL[c]}</span> <span className="font-semibold">{totales[c]}</span>
       </li>
     ))}
   </ul>
 );
 
-const CHIP_FUENTE: Record<'oficial' | 'planilla' | 'solo', string> = {
+const CHIP_FUENTE: Record<Origen, string> = {
   oficial: 'bg-emerald-100 text-emerald-800',
   planilla: 'bg-sky-100 text-sky-800',
-  solo: 'bg-slate-100 text-slate-700',
+  propia: 'bg-slate-100 text-slate-700',
+  sin_numeros: 'border border-slate-300 text-slate-600',
 };
 
 interface Props {
@@ -40,10 +31,10 @@ interface Props {
  * segunda fila para el mismo partido.
  */
 const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
-  const { propia, totales, fuente, oficial, equipo } = fila;
+  const { propia, totales, oficial, equipo } = fila;
   const tieneOtra = !!totales && !!propia;
   const difiere = tieneOtra && !mismosTotales(totales, propia?.totales);
-  const claveFuente = fuente ?? 'solo';
+  const origen = origenDe(fila);
   const aporte = propia?.aporte ?? null;
   const referencia = oficial ?? equipo;
 
@@ -52,20 +43,22 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
       <header className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">
-            {fila.fecha ? formatFechaPartido(diaPartido(fila.fecha)) : 'Sin fecha'}
+            {fechaVisible(fila.fecha, fila.fechaConfirmada)}
             {fila.competencia ? ` · ${fila.competencia}` : ''}
           </p>
           <h3 className="mt-0.5 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h3>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-center text-xs font-semibold ${CHIP_FUENTE[claveFuente]}`}>
-          {etiquetaFuente(fuente)}
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-center text-xs font-semibold ${CHIP_FUENTE[origen]}`}>
+          {ORIGEN_LABEL[origen]}
         </span>
       </header>
 
       {totales ? (
         <TotalesLinea totales={totales} />
       ) : (
-        <p className="text-sm text-slate-500">Sin estadística oficial: estos números no suman a los totales.</p>
+        <p className="text-sm text-slate-500">
+          {propia ? 'Sin estadística oficial: tus números no suman a los totales.' : 'Todavía no hay números tuyos en este partido.'}
+        </p>
       )}
 
       {propia ? (
@@ -102,7 +95,10 @@ const Acciones = ({ fila, mis }: { fila: PartidoUnificado; mis: MisNumerosApi })
         type="button"
         disabled={mis.ocupado}
         onClick={() => void mis.empezarEn(refDelPartido(fila))}
-        className={`${boton} w-full bg-brand-600 text-white hover:bg-brand-700`}
+        // Principal sólo si faltan los números: si ya los cargó el equipo, cargar los propios es opcional.
+        className={`${boton} w-full ${
+          fila.totales ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'bg-brand-600 text-white hover:bg-brand-700'
+        }`}
       >
         Cargar mis números
       </button>

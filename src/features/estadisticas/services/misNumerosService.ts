@@ -16,6 +16,8 @@ export interface EquipoRef {
 export interface PartidoRef {
   _id: string;
   fecha: string;
+  /** `false`: la fecha es de relleno porque el partido no tiene día definido. */
+  fechaConfirmada?: boolean;
   estado: string;
   equipoLocal?: EquipoRef;
   equipoVisitante?: EquipoRef;

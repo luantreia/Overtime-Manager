@@ -43,8 +43,10 @@ export const useMisNumeros = (jugadorId: string) => {
   );
 
   const recargar = useCallback(async () => {
-    setCargando(true);
     setErrorCarga(false);
+    // Al abrir la página el jugador todavía no se conoce: no hay nada que pedir.
+    if (!jugadorId) return;
+    setCargando(true);
     try {
       setFilas(await getMisNumeros(jugadorId));
     } catch (e) {
