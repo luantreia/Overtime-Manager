@@ -20,6 +20,7 @@ import PlazaCrear from './features/lod/pages/PlazaCrear';
 import PlazaLobby from './features/lod/pages/PlazaLobby';
 import PlazaReportResult from './features/lod/pages/PlazaReportResult';
 import CompetenciasLoDPage from './features/lod/pages/CompetenciasLoDPage';
+import RankingLodPage from './features/lod/pages/RankingLodPage';
 import ProtectedRoute from './app/routes/ProtectedRoute';
 // auth not required here; routing uses `ProtectedRoute` to guard routes
 import Navbar from './app/layout/Navbar';
@@ -183,6 +184,14 @@ const App = () => {
             element={
               <ProtectedRoute>
                 <CompetenciasLoDPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/lod/ranking"
+            element={
+              <ProtectedRoute>
+                <RankingLodPage />
               </ProtectedRoute>
             }
           />

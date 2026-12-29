@@ -3,26 +3,32 @@ import { useSearchParams } from 'react-router-dom';
 import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import { Button, Overlay, TabPanel, Tabs } from 'overtime-kit';
 
-const PESTANAS = [{ id: 'evolucion', label: 'Evolución' }, { id: 'partidos', label: 'Partidos' }] as const;
+export interface Pestana {
+  id: string;
+  label: string;
+  contenido: ReactNode;
+  /** El contenido scrollea dentro de la pestaña. Si no, se reparte el alto de la pantalla. */
+  scroll?: boolean;
+}
 
 interface Props {
-  jugador: string;
+  titulo: string;
+  /** En el celular: sólo hace falta si la barra inferior no dice dónde estás. */
+  tituloSiempre?: boolean;
+  /** La primera es la que se abre. */
+  pestanas: Pestana[];
   filtros: ReactNode;
   /** Cuántos filtros están puestos. */
   activos: number;
   onLimpiar: () => void;
-  /** Métricas y gráfico: se reparten el alto de la pantalla. */
-  evolucion: ReactNode;
-  /** Lista: scrollea dentro de su pestaña. */
-  partidos: ReactNode;
 }
 
 /**
- * Estadísticas en una sola pantalla, igual para equipo y LoD. El contenido va en `absolute` para no
+ * Estadísticas en una sola pantalla, con pestañas y filtros en un panel. La usan Estadísticas y el ranking LoD. El contenido va en `absolute` para no
  * empujar: el marco toma lo que <main> deja libre, midan lo que midan las barras y el pie. Si la
  * pantalla es muy baja manda el alto mínimo y la página vuelve a scrollear.
  */
-const MarcoEstadisticas = ({ jugador, filtros, activos, onLimpiar, evolucion, partidos }: Props) => {
+const MarcoEstadisticas = ({ titulo, tituloSiempre = false, pestanas, filtros, activos, onLimpiar }: Props) => {
   const [params, setParams] = useSearchParams();
   const [abierto, setAbierto] = useState(false);
   const botonFiltros = useRef<HTMLButtonElement>(null);
@@ -30,10 +36,10 @@ const MarcoEstadisticas = ({ jugador, filtros, activos, onLimpiar, evolucion, pa
     setAbierto(false);
     botonFiltros.current?.focus();
   };
-  const tab = params.get('tab') === 'partidos' ? 'partidos' : 'evolucion';
+  const actual = pestanas.find((p) => p.id === params.get('tab')) ?? pestanas[0];
   const cambiar = (id: string) => setParams((p) => {
     const nuevos = new URLSearchParams(p);
-    if (id === 'partidos') nuevos.set('tab', id);
+    if (id !== pestanas[0].id) nuevos.set('tab', id);
     else nuevos.delete('tab');
     return nuevos;
   }, { replace: true });
@@ -41,19 +47,18 @@ const MarcoEstadisticas = ({ jugador, filtros, activos, onLimpiar, evolucion, pa
   return (
     <div className="relative min-h-[26rem] flex-1">
       <div className="absolute inset-0 flex flex-col gap-2 sm:gap-4">
-        <div className="flex shrink-0 items-center gap-2">
-          {/* En el celular la barra inferior ya dice dónde estás: ese alto es para el gráfico. */}
-          <h1 className="sr-only min-w-0 truncate text-2xl font-semibold text-slate-900 sm:not-sr-only sm:flex-1 sm:truncate">
-            Estadísticas de {jugador}
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <h1 className={`min-w-0 truncate font-semibold text-slate-900 sm:flex-1 sm:text-2xl ${tituloSiempre ? 'basis-full text-lg sm:basis-0' : 'sr-only sm:not-sr-only sm:truncate'}`}>
+            {titulo}
           </h1>
           <Tabs
             aria-label="Vista de estadísticas"
             idBase="estadisticas"
             variante="segmentado"
-            items={PESTANAS}
-            value={tab}
+            items={pestanas.map(({ id, label }) => ({ id, label }))}
+            value={actual.id}
             onChange={cambiar}
-            className="min-w-0 flex-1 !p-0.5 sm:flex-none [&>button]:min-h-[44px] [&>button]:flex-1"
+            className="min-w-0 flex-1 !p-0.5 sm:flex-none [&>button]:min-h-[44px] [&>button]:flex-1 [&>button]:px-2 sm:[&>button]:px-4"
           />
           <button
             ref={botonFiltros}
@@ -65,16 +70,16 @@ const MarcoEstadisticas = ({ jugador, filtros, activos, onLimpiar, evolucion, pa
             }`}
           >
             <AdjustmentsHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-            Filtros{activos ? <span className="tabular-nums">({activos})</span> : null}
+            <span className={pestanas.length > 2 ? 'sr-only sm:not-sr-only' : ''}>Filtros</span>{activos ? <span className="tabular-nums">({activos})</span> : null}
           </button>
         </div>
         <TabPanel
-          key={tab}
+          key={actual.id}
           idBase="estadisticas"
-          id={tab}
-          className={`min-h-0 flex-1 focus:outline-none ${tab === 'partidos' ? '-mx-1 space-y-4 overflow-y-auto px-1 pb-2' : 'flex flex-col gap-2 sm:gap-4'}`}
+          id={actual.id}
+          className={`min-h-0 flex-1 focus:outline-none ${actual.scroll ? '-mx-1 space-y-4 overflow-y-auto px-1 pb-2' : 'flex flex-col gap-2 sm:gap-4'}`}
         >
-          {tab === 'partidos' ? partidos : evolucion}
+          {actual.contenido}
         </TabPanel>
       </div>
 

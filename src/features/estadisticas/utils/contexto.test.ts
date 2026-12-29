@@ -1,4 +1,4 @@
-import { agruparPorTorneo, carrilesPorCompetencia, filtrarPorContexto, unificarPartidos, valorDe, type FilaResumenPartido } from './misPartidos';
+import { carrilesPorCompetencia, filtrarPorContexto, unificarPartidos, valorDe, type FilaResumenPartido } from './misPartidos';
 import { anchosDeNivel, columnasDe, nivelAjustado, nivelDe, rotulosDeMes } from './lineaTiempo';
 
 const fila = (_id: string, fecha: string, extra: Partial<FilaResumenPartido> = {}): FilaResumenPartido => ({
@@ -47,10 +47,6 @@ it('línea de tiempo: un carril por competencia, de viejo a nuevo y sin fechas d
 it('efectividad sin throws no divide por cero', () => {
   expect(valorDe({ throws: 0, hits: 0, outs: 0, catches: 1 }, 'efectividad')).toBe(0);
   expect(valorDe({ throws: 10, hits: 4, outs: 0, catches: 0 }, 'efectividad')).toBe(40);
-});
-
-it('agrupa por competencia y temporada', () => {
-  expect(agruparPorTorneo(filas).map((g) => [g.titulo, g.partidos.length])).toEqual([['Liga · Apertura', 1], ['Sin competencia', 4]]);
 });
 
 it('zoom: más ancho muestra más, y sin zoom nunca pide más alto del que hay', () => {

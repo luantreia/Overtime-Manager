@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import TusNumeros from '../../estadisticas/components/TusNumeros';
 import { InformacionPartido } from '../components/InformacionPartido';
 
 /**
@@ -20,6 +21,8 @@ const PartidoDetallePage = () => {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6">
         <InformacionPartido partidoId={id ?? null} />
       </div>
+
+      {id ? <TusNumeros key={id} partidoId={id} /> : null}
     </div>
   );
 };

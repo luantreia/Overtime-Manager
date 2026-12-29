@@ -11,7 +11,6 @@ import { diaPartido, fechaDePartido, formatFechaPartido } from '../../../shared/
 export type FuenteResuelta = 'oficial' | 'planilla';
 /** De dónde salen los números: `propia` y `sin_numeros` no suman a los totales. */
 export type Origen = FuenteResuelta | 'propia' | 'sin_numeros';
-export type FuenteFiltro = 'todas' | Origen;
 
 /** Fila de `estadisticasPorPartido` del backend (filasJugadorService.js). */
 export interface Ref {
@@ -34,6 +33,8 @@ export interface FilaResumenPartido {
   equipo?: Ref | null;
   /** Partido con ranking LoD. */
   lod?: boolean;
+  modalidad?: string | null;
+  categoria?: string | null;
   competencia?: Ref | null;
   temporada?: Ref | null;
   fase?: Ref | null;
@@ -60,6 +61,8 @@ export interface PartidoUnificado {
   /** Con qué equipo jugó; vacío si sólo se saben los dos que jugaron el partido. */
   equiposPosibles: string[];
   lod: boolean;
+  modalidad: string | null;
+  categoria: string | null;
   temporada: string | null;
   fase: string | null;
   /** Vacío si se cargó sólo el total del partido. */
@@ -119,6 +122,8 @@ export const unificarPartidos = (
       equipo: mis?.equipo?.totales ?? null,
       equiposPosibles: f.equipo ? [f.equipo._id] : equiposDe(mis),
       lod: f.lod ?? mis?.partido.isRanked ?? false,
+      modalidad: f.modalidad ?? null,
+      categoria: f.categoria ?? null,
       temporada: f.temporada?.nombre ?? null,
       fase: f.fase?.nombre ?? null,
       sets: f.sets ?? [],
@@ -142,6 +147,8 @@ export const unificarPartidos = (
       equipo: mis.equipo?.totales ?? null,
       equiposPosibles: equiposDe(mis),
       lod: mis.partido.isRanked ?? false,
+      modalidad: null,
+      categoria: null,
       temporada: null,
       fase: null,
       sets: [],
@@ -152,10 +159,6 @@ export const unificarPartidos = (
 };
 
 export const origenDe = (f: PartidoUnificado): Origen => f.fuente ?? (f.propia ? 'propia' : 'sin_numeros');
-
-/** Cada partido entra en "Todas" y en uno solo de los otros filtros: los conteos cierran. */
-export const filtrarPorFuente = (filas: PartidoUnificado[], fuente: FuenteFiltro): PartidoUnificado[] =>
-  fuente === 'todas' ? filas : filas.filter((f) => origenDe(f) === fuente);
 
 /** Totales de las filas que suman. Los tiles y el hero se calculan sobre esto. */
 export const sumarTotales = (filas: PartidoUnificado[]): TotalesFiltrados =>
@@ -177,7 +180,7 @@ export const sumarTotales = (filas: PartidoUnificado[]): TotalesFiltrados =>
 export const refDelPartido = (f: PartidoUnificado): PartidoRef =>
   f.partido ?? { _id: f.id, fecha: f.fecha ?? "", fechaConfirmada: f.fechaConfirmada, estado: "", competencia: f.competencia ? { _id: "", nombre: f.competencia } : null };
 
-/** Cómo se muestra el origen de los números, en la tarjeta y en el filtro. */
+/** Cómo se muestra el origen de los números en la tarjeta. */
 export const ORIGEN_LABEL: Record<Origen, string> = {
   oficial: 'Oficial',
   planilla: 'Planilla del equipo',
@@ -252,14 +255,4 @@ export const carrilesPorCompetencia = (filas: PartidoUnificado[]): { carriles: C
   // Arriba, la que jugaste más recientemente.
   const ultimo = (c: Carril) => c.puntos[c.puntos.length - 1].momento.getTime();
   return { carriles: [...carriles.values()].sort((x, y) => ultimo(y) - ultimo(x)), sinFecha };
-};
-
-/** Agrupa por competencia y temporada, en el orden en que vienen (lo más nuevo primero). */
-export const agruparPorTorneo = (filas: PartidoUnificado[]) => {
-  const grupos = new Map<string, PartidoUnificado[]>();
-  for (const f of filas) {
-    const titulo = [f.competencia ?? 'Sin competencia', f.temporada].filter(Boolean).join(' · ');
-    grupos.set(titulo, [...(grupos.get(titulo) ?? []), f]);
-  }
-  return [...grupos].map(([titulo, partidos]) => ({ titulo, partidos }));
 };

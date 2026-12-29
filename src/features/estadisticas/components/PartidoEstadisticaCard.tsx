@@ -1,5 +1,5 @@
 import { CAMPOS, mismosTotales, type Totales } from '../services/misNumerosService';
-import { APORTE_LABEL, CAMPO_LABEL, fechaVisible, ORIGEN_LABEL, origenDe, refDelPartido, type Origen, type PartidoUnificado } from '../utils/misPartidos';
+import { APORTE_LABEL, CAMPO_LABEL, ORIGEN_LABEL, origenDe, refDelPartido, type Origen, type PartidoUnificado } from '../utils/misPartidos';
 import type { MisNumerosApi } from '../hooks/useMisNumeros';
 
 /** Los cuatro números en una fila, con su nombre completo. */
@@ -26,9 +26,8 @@ interface Props {
 }
 
 /**
- * Un partido = una tarjeta. La fuente que suma va como etiqueta. Si además cargaste tus números,
- * se muestra un bloque propio dentro de la misma tarjeta ("también cargaste tus números"), sin una
- * segunda fila para el mismo partido.
+ * Tus números en un partido, dentro de su detalle. La fuente que suma va como etiqueta. Si además cargaste tus números,
+ * se muestra un bloque propio dentro de la misma tarjeta ("también cargaste tus números").
  */
 const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
   const { propia, totales, oficial, equipo } = fila;
@@ -41,13 +40,7 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
       <header className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">
-            {fechaVisible(fila.fecha, fila.fechaConfirmada)}
-            {fila.fase ? ` · ${fila.fase}` : ''}
-          </p>
-          <h3 className="mt-0.5 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{fila.nombre}</h3>
-        </div>
+        <h2 className="min-w-0 flex-1 text-base font-semibold text-slate-900">Tus números</h2>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-center text-xs font-semibold ${CHIP_FUENTE[origen]}`}>
           {ORIGEN_LABEL[origen]}
         </span>
@@ -80,7 +73,7 @@ const PartidoEstadisticaCard = ({ fila, mis }: Props) => {
       {propia ? (
         <div className="space-y-2 rounded-xl bg-slate-50 p-3">
           <p className="text-xs font-semibold text-slate-600">
-            {tieneOtra ? 'También cargaste tus números' : 'Tus números'}
+            {tieneOtra ? 'También cargaste los tuyos' : 'Los que cargaste vos'}
           </p>
           <TotalesLinea totales={propia.totales} destacado={difiere} />
           {difiere && referencia ? (

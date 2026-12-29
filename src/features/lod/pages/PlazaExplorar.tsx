@@ -305,6 +305,7 @@ const PlazaExplorar: React.FC = () => {
                     <span className="text-2xs text-slate-500 uppercase font-bold tracking-wider">Promedio global</span>
                     <span className="text-sm font-black text-brand-700">{myStats.eloGlobal}</span>
                   </div>
+                  <Link to="/lod/ranking" className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand-700 hover:bg-slate-50">Ver mi ranking</Link>
                 </div>
               )}
             </div>

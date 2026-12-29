@@ -1,11 +1,10 @@
 import type { FilaMisNumeros } from '../services/misNumerosService';
 import {
   fechaVisible,
-  filtrarPorFuente,
+  origenDe,
   sumarTotales,
   unificarPartidos,
   type FilaResumenPartido,
-  type FuenteFiltro,
 } from './misPartidos';
 
 const partido = (id: string, fecha: string, extra: Partial<FilaMisNumeros['partido']> = {}) => ({
@@ -57,21 +56,11 @@ describe('unificarPartidos', () => {
   });
 });
 
-describe('filtrarPorFuente y sumarTotales', () => {
+describe('origen y sumarTotales', () => {
   const filas = unificarPartidos(resumen, misNumeros);
 
-  it('"oficial" sólo deja las filas oficiales y recalcula los totales', () => {
-    const visibles = filtrarPorFuente(filas, 'oficial');
-    expect(visibles.map((f) => f.id)).toEqual(['p1']);
-    expect(sumarTotales(visibles)).toEqual({ partidos: 1, throws: 9, hits: 4, outs: 1, catches: 2 });
-  });
-
-  it('"planilla" deja sólo las planillas del equipo', () => {
-    expect(filtrarPorFuente(filas, 'planilla').map((f) => f.id)).toEqual(['p2']);
-  });
-
-  it('"todas" suma las que tienen fuente y no cuenta las que sólo tienen planilla propia', () => {
-    expect(sumarTotales(filtrarPorFuente(filas, 'todas'))).toEqual({
+  it('suma las que tienen fuente y no cuenta las que sólo tienen planilla propia', () => {
+    expect(sumarTotales(filas)).toEqual({
       partidos: 2,
       throws: 16,
       hits: 6,
@@ -80,15 +69,12 @@ describe('filtrarPorFuente y sumarTotales', () => {
     });
   });
 
-  it('un partido con planilla en cero queda «sin números» y los conteos cierran', () => {
+  it('un partido con planilla en cero queda «sin números»', () => {
     const conVacio = unificarPartidos(resumen, [
       ...misNumeros,
       { partido: partido('p4', '2026-02-01') as FilaMisNumeros['partido'], oficial: null, equipo: null, propia: null },
     ]);
-    const cuantos = (f: FuenteFiltro) => filtrarPorFuente(conVacio, f).length;
-    expect(filtrarPorFuente(conVacio, 'sin_numeros').map((f) => f.id)).toEqual(['p4']);
-    expect(filtrarPorFuente(conVacio, 'propia').map((f) => f.id)).toEqual(['p3']);
-    expect(cuantos('oficial') + cuantos('planilla') + cuantos('propia') + cuantos('sin_numeros')).toBe(cuantos('todas'));
+    expect(conVacio.map((f) => [f.id, origenDe(f)])).toEqual([['p3', 'propia'], ['p1', 'oficial'], ['p2', 'planilla'], ['p4', 'sin_numeros']]);
   });
 
   it('la fecha de relleno queda al final y se muestra a confirmar', () => {

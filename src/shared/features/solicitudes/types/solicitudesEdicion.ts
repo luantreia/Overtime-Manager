@@ -17,7 +17,6 @@ export type SolicitudEdicionTipo =
   | 'jugador-equipo-eliminar'
   | 'jugador-equipo-editar'
   | 'contratoEquipoCompetencia'
-  | 'solicitarEstadisticasJugador'
   //pagina competencias
   | 'participacion-temporada-crear'
   | 'participacion-temporada-actualizar'

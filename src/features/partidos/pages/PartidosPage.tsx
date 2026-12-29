@@ -38,7 +38,7 @@ const PartidosPage = () => {
   const [loading, setLoading] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [mostrarTodosRecientes, setMostrarTodosRecientes] = useState(false);
-  const recientesVisibles = recientes.slice(0, mostrarTodosRecientes ? 10 : 3);
+  const recientesVisibles = mostrarTodosRecientes ? recientes : recientes.slice(0, 3);
 
   // En modoTodos el contexto no tiene equipoSeleccionado: se consultan todos los equipos.
   const jugadorId = jugadorSeleccionado?.id;
@@ -197,7 +197,7 @@ const PartidosPage = () => {
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h2 className="min-w-0 text-lg font-semibold text-slate-900">Resultados recientes</h2>
           <span className="shrink-0 text-xs uppercase tracking-wide text-muted">
-            {mostrarTodosRecientes ? 'Hasta 10' : 'Últimos 3'}
+            {mostrarTodosRecientes ? 'Todos' : 'Últimos 3'}
           </span>
         </header>
         {loading || cargandoEquipos ? (
@@ -220,7 +220,7 @@ const PartidosPage = () => {
                 aria-expanded={mostrarTodosRecientes}
                 className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand-700 transition hover:bg-slate-50"
               >
-                {mostrarTodosRecientes ? 'Ver menos' : `Ver todos (${Math.min(recientes.length, 10)})`}
+                {mostrarTodosRecientes ? 'Ver menos' : `Ver todos (${recientes.length})`}
               </button>
             )}
           </div>

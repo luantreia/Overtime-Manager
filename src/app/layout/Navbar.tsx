@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import {
+  ArrowTrendingUpIcon,
   BellIcon,
   BoltIcon,
   ChartBarIcon,
@@ -52,6 +53,7 @@ export default function Navbar() {
             { to: '/jugadores', label: 'Ficha del jugador', Icon: IdentificationIcon },
             { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
             { to: '/plaza', label: 'La Plaza', Icon: MapPinIcon },
+            { to: '/lod/ranking', label: 'Mi ranking LoD', Icon: ArrowTrendingUpIcon },
             { to: '/lod/competencias', label: 'Competencias LoD', Icon: TrophyIcon },
             { to: '/notificaciones', label: 'Notificaciones', Icon: BellIcon, pendientes },
             { to: '/perfil', label: 'Perfil', Icon: UserCircleIcon },

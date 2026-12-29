@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import SelectFiltro from './SelectFiltro';
-import TotalesCompactos from './TotalesCompactos';
-import { TotalesLinea } from './PartidoEstadisticaCard';
-import { useLodJugador } from '../../lod/hooks/useLodJugador';
-import LineaTiempo from './LineaTiempo';
-import MarcoEstadisticas from './MarcoEstadisticas';
-import { carrilesDeRating, cuartoDe, nombreCuarto, sinTablaPropia, tramoDelHistorico, type LineaRanking } from '../../lod/utils/lineasRating';
-import { getCuartos, getDetalleRanking, getPuesto, type AmbitoRanking } from '../../lod/services/lodJugadorService';
-import { conSigno, RESULTADO_LABEL } from '../../lod/utils/lodJugador';
+import SelectFiltro from '../../estadisticas/components/SelectFiltro';
+import TotalesCompactos from '../../estadisticas/components/TotalesCompactos';
+import { TotalesLinea } from '../../estadisticas/components/PartidoEstadisticaCard';
+import LineaTiempo from '../../estadisticas/components/LineaTiempo';
+import MarcoEstadisticas from '../../estadisticas/components/MarcoEstadisticas';
+import { useLodJugador } from '../hooks/useLodJugador';
+import { carrilesDeRating, cuartoDe, nombreCuarto, sinTablaPropia, tramoDelHistorico, type LineaRanking } from '../utils/lineasRating';
+import { getCuartos, getDetalleRanking, getPuesto, type AmbitoRanking } from '../services/lodJugadorService';
+import { conSigno, RESULTADO_LABEL } from '../utils/lodJugador';
 import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
-import { sumarTotales, type PartidoUnificado } from '../utils/misPartidos';
+import { sumarTotales, type PartidoUnificado } from '../../estadisticas/utils/misPartidos';
 
 const SERIES = [{ id: 'rating', nombre: 'Rating', color: '#2341d9' }];
 const n = (v: number) => Math.round(v).toLocaleString('es-AR');
@@ -27,11 +27,11 @@ const cargarLinea = async (jugadorId: string, id: string, nombre: string, donde:
 };
 
 /**
- * Estadísticas en modo LoD, histórico o de un cuarto. La línea de tiempo muestra el global y todas las
+ * Ranking LoD del jugador, histórico o de un cuarto. La línea de tiempo muestra el global y todas las
  * competencias; «Ranking» elige de cuál son los números y la lista de partidos.
  * `filas` son los números cargados (throws, hits…) de los partidos LoD, si los hay.
  */
-const EstadisticasLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jugador: string; filas: PartidoUnificado[] }) => {
+const RankingLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jugador: string; filas: PartidoUnificado[] }) => {
   const { datos, cargando, error, recargar } = useLodJugador(jugadorId);
   const [ambito, setAmbito] = useState('');
   const [nivel, setNivel] = useState('');
@@ -183,7 +183,12 @@ const EstadisticasLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jug
 
   return (
     <MarcoEstadisticas
-      jugador={jugador}
+      titulo={`Ranking LoD de ${jugador}`}
+      tituloSiempre
+      pestanas={[
+        { id: 'evolucion', label: 'Evolución', contenido: evolucion },
+        { id: 'partidos', label: 'Partidos', contenido: partidos, scroll: true },
+      ]}
       activos={activos}
       onLimpiar={() => {
         setAmbito('');
@@ -202,10 +207,8 @@ const EstadisticasLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jug
           />
         </>
       }
-      evolucion={evolucion}
-      partidos={partidos}
     />
   );
 };
 
-export default EstadisticasLod;
+export default RankingLod;
