@@ -28,10 +28,10 @@ it('«Más» abre el resto de las secciones y se cierra al elegir una', () => {
 it('Escape cierra la hoja del celular y devuelve el foco a «Más»', () => {
   montar();
   fireEvent.click(mas()[1]);
-  expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+  expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus();
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(document.activeElement).toBe(mas()[1]);
+  expect(mas()[1]).toHaveFocus();
 });
 
 it('avisa los pendientes sin abrir «Más», dice con qué cuenta se entró y permite salir', () => {
