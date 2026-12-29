@@ -40,12 +40,38 @@ export const equiposDeJugador = (jugadorId: string): Promise<string[] | null> =>
     .then((equipos) => equipos.map((e) => e.nombre))
     .catch(() => null);
 
+export type ReclamoPendiente = {
+  jugadorId: string;
+  nombre: string;
+  faltaConfirmarEmail: boolean;
+  disputa?: boolean;
+};
+
+/** La ficha de la cuenta, o el pedido que está esperando respuesta. */
+export const getMiReclamo = () =>
+  authFetch<{ ficha: { _id: string; nombre: string } | null; pendiente: ReclamoPendiente | null }>('/jugadores/me/reclamo');
+
+export const reenviarVerificacion = () =>
+  authFetch<{ message: string }>('/auth/verificar-email/reenviar', { method: 'POST' });
+
 /**
- * Pide reclamar un jugador existente. Si la ficha ya tiene dueño hace falta `motivo`: responde primero
+ * Fichas parecidas al nombre que se está por crear. Si el nombre completo no aparece se prueba con la
+ * primera y la última palabra: "Juan Pablo Gómez" puede estar cargado como "Juan Gomez".
+ */
+export const buscarParecidos = async (nombre: string, signal?: AbortSignal): Promise<JugadorBusqueda[]> => {
+  const lista = await buscarJugadores(nombre, signal);
+  const palabras = nombre.trim().split(/\s+/);
+  if (lista.length > 0 || palabras.length < 3) return lista;
+  return buscarJugadores(`${palabras[0]} ${palabras[palabras.length - 1]}`, signal);
+};
+
+/**
+ * Reclama un jugador existente. Una ficha libre queda vinculada en el momento (`vinculado`) si el email
+ * está confirmado; si no, espera a que lo confirme. Si la ficha ya tiene dueño hace falta `motivo`: responde primero
  * el dueño y, si no contesta en 7 días o no está de acuerdo, decide un admin de Overtime.
  */
 export const reclamarJugador = (jugadorId: string, motivo?: string) =>
-  authFetch<{ message: string; solicitudId: string; disputa?: boolean }>(`/jugadores/${jugadorId}/claim`, {
+  authFetch<{ message: string; vinculado?: boolean; faltaConfirmarEmail?: boolean; disputa?: boolean }>(`/jugadores/${jugadorId}/claim`, {
     method: 'POST',
     body: motivo ? { motivo } : {},
   });
@@ -82,7 +108,8 @@ export const traducirErrorMiJugador = (err: unknown): ErrorMiJugador => {
     };
   }
   if (/solicitud de reclamo pendiente/i.test(mensaje)) {
-    return { tipo: 'pendiente', mensaje: 'Ya tenés una solicitud pendiente para este jugador.' };
+    // El servidor dice por qué ficha es: puede no ser ésta.
+    return { tipo: 'pendiente', mensaje };
   }
   return { tipo: 'otro', mensaje: mensaje || 'No pudimos completar la acción. Probá de nuevo.' };
 };

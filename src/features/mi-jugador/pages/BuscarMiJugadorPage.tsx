@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import EstadoReclamo from '../components/EstadoReclamo';
+import { useReclamo } from '../hooks/useReclamo';
 import ResultadoJugador from '../components/ResultadoJugador';
 import {
   buscarJugadores,
   equiposDeJugador,
   pedirAdministrarJugador,
-  reclamarJugador,
   traducirErrorMiJugador,
   type ErrorMiJugador,
   type JugadorBusqueda,
@@ -26,7 +27,8 @@ const BuscarMiJugadorPage = () => {
   const [equipos, setEquipos] = useState<Record<string, string[] | null>>({});
   const [error, setError] = useState<ErrorMiJugador | null>(null);
   const [reclamandoId, setReclamandoId] = useState<string | null>(null);
-  const [enviadoA, setEnviadoA] = useState<{ nombre: string; disputa: boolean } | null>(null);
+  const [enviadoA, setEnviadoA] = useState<string | null>(null); // sólo modo 'otro'
+  const { pendiente, reclamar } = useReclamo(modo === 'mio');
 
   const primerResultado = useRef<HTMLButtonElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -69,12 +71,14 @@ const BuscarMiJugadorPage = () => {
     setReclamandoId(jugador.id);
     setError(null);
     try {
-      let disputa = false;
-      if (modo === 'otro') await pedirAdministrarJugador(jugador.id, motivo ?? '');
-      else disputa = Boolean((await reclamarJugador(jugador.id, motivo)).disputa);
-      setEnviadoA({ nombre: jugador.nombre, disputa });
+      if (modo === 'otro') {
+        await pedirAdministrarJugador(jugador.id, motivo ?? '');
+        setEnviadoA(jugador.nombre);
+        addToast({ type: 'success', title: 'Solicitud enviada' });
+      } else {
+        await reclamar(jugador, motivo);
+      }
       setResultados(null);
-      addToast({ type: 'success', title: 'Solicitud enviada' });
     } catch (err) {
       setError(traducirErrorMiJugador(err));
     } finally {
@@ -89,7 +93,7 @@ const BuscarMiJugadorPage = () => {
         <p className="mt-1 text-sm text-slate-500">
           {modo === 'otro'
             ? 'Buscá la ficha de la persona, por ejemplo un hijo. Lo aprueba quien hoy la maneja.'
-            : 'Escribí tu nombre o alias. Si aparece tu ficha, reclamala, aunque ya tenga dueño.'}
+            : 'Escribí tu nombre o alias. Si tu ficha está libre, es tuya al instante. Si ya tiene dueño, también podés reclamarla.'}
         </p>
       </header>
 
@@ -126,21 +130,17 @@ const BuscarMiJugadorPage = () => {
               <Link to="/dashboard" className="font-semibold underline">Ir a mi panel</Link>
             </>
           )}
+          {error.tipo === 'pendiente' && (
+            <>
+              {' '}
+              <Link to="/notificaciones" className="font-semibold underline">Ver mi pedido</Link>
+            </>
+          )}
         </p>
       )}
 
-      {enviadoA && (
-        <div role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          <p className="font-semibold">Solicitud enviada para {enviadoA.nombre}.</p>
-          <p className="mt-1">
-            {enviadoA.disputa
-              ? 'Primero responde el dueño actual. Si no contesta en 7 días o no está de acuerdo, decide Overtime.'
-              : 'Primero responde quien maneja la ficha. Si no contesta en 7 días, decide Overtime.'}{' '}
-            Podés seguirla en{' '}
-            <Link to="/notificaciones" className="font-semibold underline">Notificaciones</Link>.
-          </p>
-        </div>
-      )}
+      {modo === 'otro' && enviadoA && <EstadoReclamo nombre={enviadoA} />}
+      {modo === 'mio' && pendiente && <EstadoReclamo {...pendiente} />}
 
       {resultados && (
         <section aria-labelledby="resultados-buscar">

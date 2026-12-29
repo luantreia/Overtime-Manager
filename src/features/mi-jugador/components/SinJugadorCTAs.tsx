@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom';
+import { useReclamo } from '../hooks/useReclamo';
+import EstadoReclamo from './EstadoReclamo';
 import TengoLinkInvitacion from './TengoLinkInvitacion';
 
 /** Estado de cuenta sin ningún jugador: dos caminos propios y el link de invitación del DT. */
-const SinJugadorCTAs = () => (
+const SinJugadorCTAs = () => {
+  const { pendiente } = useReclamo();
+  return (
   <section aria-labelledby="sin-jugador-titulo" className="flex flex-col items-center gap-6 px-4 py-10 text-center">
     <div>
       <h2 id="sin-jugador-titulo" className="text-lg font-semibold text-slate-900">
@@ -12,6 +16,8 @@ const SinJugadorCTAs = () => (
         Si ya existís en Overtime, buscá tu ficha y reclamala. Si todavía no estás cargado, creá tu jugador.
       </p>
     </div>
+
+    {pendiente && <EstadoReclamo {...pendiente} />}
 
     <div className="flex flex-col gap-3 sm:flex-row">
       <Link
@@ -30,6 +36,7 @@ const SinJugadorCTAs = () => (
 
     <TengoLinkInvitacion />
   </section>
-);
+  );
+};
 
 export default SinJugadorCTAs;

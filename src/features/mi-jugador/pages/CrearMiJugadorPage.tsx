@@ -3,12 +3,13 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { JUGADOR_STORAGE_KEY, useJugador } from '../../../app/providers/JugadorContext';
+import EstadoReclamo from '../components/EstadoReclamo';
+import { useReclamo } from '../hooks/useReclamo';
 import ResultadoJugador from '../components/ResultadoJugador';
 import {
-  buscarJugadores,
+  buscarParecidos,
   crearMiJugador,
   equiposDeJugador,
-  reclamarJugador,
   traducirErrorMiJugador,
   type ErrorMiJugador,
   type JugadorBusqueda,
@@ -34,7 +35,7 @@ const CrearMiJugadorPage = () => {
   const crearBloqueado = hayParecidos && !confirmaNingunoSoyYo;
   const [equipos, setEquipos] = useState<Record<string, string[] | null>>({});
   const [reclamandoId, setReclamandoId] = useState<string | null>(null);
-  const [enviadoA, setEnviadoA] = useState<string | null>(null);
+  const { pendiente, reclamar } = useReclamo();
 
   const errorRef = useRef<HTMLParagraphElement>(null);
 
@@ -49,7 +50,7 @@ const CrearMiJugadorPage = () => {
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const lista = await buscarJugadores(q, ctrl.signal);
+        const lista = await buscarParecidos(q, ctrl.signal);
         setParecidos(lista);
         setEquipos({});
         lista.forEach((j) => {
@@ -102,9 +103,7 @@ const CrearMiJugadorPage = () => {
     setReclamandoId(jugador.id);
     setError(null);
     try {
-      await reclamarJugador(jugador.id, motivo);
-      setEnviadoA(jugador.nombre);
-      addToast({ type: 'success', title: 'Solicitud enviada' });
+      await reclamar(jugador, motivo);
     } catch (err) {
       setError(traducirErrorMiJugador(err));
     } finally {
@@ -181,15 +180,7 @@ const CrearMiJugadorPage = () => {
         )}
       </form>
 
-      {enviadoA && (
-        <div role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          <p className="font-semibold">Solicitud enviada para {enviadoA}.</p>
-          <p className="mt-1">
-            Primero responde quien maneja la ficha. Si no contesta en 7 días, decide Overtime. Podés seguirla en{' '}
-            <Link to="/notificaciones" className="font-semibold underline">Notificaciones</Link>.
-          </p>
-        </div>
-      )}
+      {pendiente && <EstadoReclamo {...pendiente} />}
 
       {parecidos && parecidos.length > 0 && (
         <section aria-labelledby="parecidos-titulo" className="space-y-2">

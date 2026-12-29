@@ -10,7 +10,10 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { addToast } = useToast();
-  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/dashboard';
+  const origen = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const from = origen?.pathname ? `${origen.pathname}${origen.search ?? ''}` : '/dashboard';
+  // Una cuenta nueva no tiene jugador: si no venía de una pantalla puntual, empieza buscando su ficha.
+  const volver = ['/', '/dashboard'].includes(from) ? '/mi-jugador/buscar' : from;
 
   const ingresar = (email: string, password: string) => login(email, password);
 
@@ -26,7 +29,7 @@ const LoginPage = () => {
       pie={
         <p>
           ¿Todavía no tenés cuenta?{' '}
-          <a href={`${PUBLIC_URL}/register?app=manager`} className="font-semibold text-brand-300 underline hover:text-brand-200">
+          <a href={`${PUBLIC_URL}/register?app=manager&volver=${encodeURIComponent(volver)}`} className="font-semibold text-brand-300 underline hover:text-brand-200">
             Crear una
           </a>
           . Si tu DT te pasó un link, entrá por ahí: ya te deja con tu perfil de jugador.
