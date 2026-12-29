@@ -8,7 +8,7 @@ import EditorMisNumeros from '../components/EditorMisNumeros';
 import PartidoEstadisticaCard from '../components/PartidoEstadisticaCard';
 import FiltroFuente from '../components/FiltroFuente';
 import UltimoPartidoHero from '../components/UltimoPartidoHero';
-import EvolucionEstadisticas from '../components/EvolucionEstadisticas';
+import TotalesPorMetrica from '../components/TotalesPorMetrica';
 import EstadisticasLod from '../components/EstadisticasLod';
 import SelectFiltro from '../components/SelectFiltro';
 import { useMisNumeros } from '../hooks/useMisNumeros';
@@ -203,7 +203,7 @@ const EstadisticasPage = () => {
       </div>
 
       <UltimoPartidoHero fila={ultimo} />
-      <EvolucionEstadisticas filas={queSuman} totales={totales} />
+      <TotalesPorMetrica filas={queSuman} totales={totales} />
 
       <section aria-labelledby="mis-partidos" className="min-w-0 space-y-3">
         <FiltroFuente valor={fuente} onChange={setFuente} conteo={conteo} />

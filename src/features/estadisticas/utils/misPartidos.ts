@@ -1,4 +1,5 @@
 import type { FilaMisNumeros, PartidoRef, Totales, Aporte } from '../services/misNumerosService';
+import type { Carril } from './lineaTiempo';
 import { diaPartido, fechaDePartido, formatFechaPartido } from '../../../shared/utils/fechaPartido';
 
 /**
@@ -225,22 +226,33 @@ export const METRICA_LABEL: Record<Metrica, string> = { ...CAMPO_LABEL, efectivi
 export const valorDe = (t: Totales, metrica: Metrica): number =>
   metrica === 'efectividad' ? (t.throws ? Math.round((t.hits / t.throws) * 100) : 0) : t[metrica];
 
-const MAX_MESES = 12;
-
-/** Totales en el tiempo, del más viejo al más nuevo: por mes, o por año si los meses no entran. */
-export const evolucion = (filas: PartidoUnificado[]) => {
-  const conDia = filas.filter((f) => f.totales && f.fechaConfirmada && fechaDePartido(f.fecha));
-  const mesDe = (f: PartidoUnificado) => diaPartido(f.fecha).slice(0, 7);
-  const por: 'mes' | 'año' = new Set(conDia.map(mesDe)).size > MAX_MESES ? 'año' : 'mes';
-  const claveDe = por === 'mes' ? mesDe : anioDe;
-  const puntos = [...new Set(conDia.map(claveDe))].sort().map((clave) => ({
-    clave,
-    etiqueta: por === 'mes'
-      ? new Date(`${clave}-01T00:00:00`).toLocaleDateString('es-AR', { month: 'short', year: '2-digit' })
-      : clave,
-    totales: sumarTotales(conDia.filter((f) => claveDe(f) === clave)),
-  }));
-  return { por, puntos };
+/** Un carril por competencia con el valor de cada partido. Sin día confirmado no hay dónde ubicarlo. */
+export const carrilesPorCompetencia = (filas: PartidoUnificado[], metrica: Metrica): { carriles: Carril[]; sinFecha: number } => {
+  const conNumeros = filas.filter((f) => f.totales);
+  const carriles = new Map<string, Carril>();
+  let sinFecha = 0;
+  // Las filas vienen de la más nueva a la más vieja; la línea se lee al revés.
+  for (const f of [...conNumeros].reverse()) {
+    const momento = f.fechaConfirmada ? fechaDePartido(f.fecha) : null;
+    if (!momento || !f.totales) {
+      sinFecha += 1;
+      continue;
+    }
+    const totales = f.totales;
+    const nombre = f.competencia ?? 'Sin competencia';
+    const carril = carriles.get(nombre) ?? { id: nombre, nombre, puntos: [] };
+    carriles.set(nombre, carril);
+    carril.puntos.push({
+      partidoId: f.id,
+      momento,
+      valor: valorDe(totales, metrica),
+      titulo: f.nombre,
+      detalle: (Object.keys(CAMPO_LABEL) as (keyof Totales)[]).map((c) => `${CAMPO_LABEL[c]} ${totales[c]}`).join(' · '),
+    });
+  }
+  // Arriba, la que jugaste más recientemente.
+  const ultimo = (c: Carril) => c.puntos[c.puntos.length - 1].momento.getTime();
+  return { carriles: [...carriles.values()].sort((x, y) => ultimo(y) - ultimo(x)), sinFecha };
 };
 
 /** Agrupa por competencia y temporada, en el orden en que vienen (lo más nuevo primero). */

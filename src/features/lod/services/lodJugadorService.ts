@@ -11,12 +11,6 @@ export interface AmbitoRanking {
   temporada: string;
 }
 
-export interface TemporadaRanking {
-  /** El cuarto: '2027-Q1'. */
-  _id: string;
-  nombre: string;
-}
-
 export interface DetalleRanking {
   rating: { rating: number; matchesPlayed: number; wins: number; losses: number; draws?: number } | null;
   /** Del más nuevo al más viejo. */
@@ -39,9 +33,10 @@ const consulta = (a: AmbitoRanking) => {
   return q.toString();
 };
 
-export const getTemporadasRanking = async (competenciaId: string | null): Promise<TemporadaRanking[]> => {
-  const r = await authFetch<{ items: TemporadaRanking[] }>(`/ranked/periods${competenciaId ? `?competition=${competenciaId}` : ''}`);
-  return [...(r?.items ?? [])].reverse();
+/** Cuartos ('2027-Q1') con ranking en el global o en una competencia. */
+export const getCuartos = async (competenciaId: string | null): Promise<string[]> => {
+  const r = await authFetch<{ items: { _id: string }[] }>(`/ranked/periods${competenciaId ? `?competition=${competenciaId}` : ''}`);
+  return (r?.items ?? []).map((t) => t._id);
 };
 
 export const getDetalleRanking = (jugadorId: string, a: AmbitoRanking) =>

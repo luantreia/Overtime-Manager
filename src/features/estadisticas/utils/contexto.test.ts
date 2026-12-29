@@ -1,4 +1,5 @@
-import { agruparPorTorneo, evolucion, filtrarPorContexto, unificarPartidos, valorDe, type FilaResumenPartido } from './misPartidos';
+import { agruparPorTorneo, carrilesPorCompetencia, filtrarPorContexto, unificarPartidos, valorDe, type FilaResumenPartido } from './misPartidos';
+import { columnasDe } from './lineaTiempo';
 
 const fila = (_id: string, fecha: string, extra: Partial<FilaResumenPartido> = {}): FilaResumenPartido => ({
   _id, fecha, nombrePartido: _id, fuente: 'oficial', throws: 10, hits: 4, outs: 0, catches: 0, ...extra,
@@ -29,12 +30,13 @@ it('LoD va aparte de «todos», salvo lo rankeado que jugaste con tu equipo', ()
   expect(ids({ tipo: 'todos', ids: ['m', 'l'] })).toEqual(['a', 'b', 'rankeado', 'propio']);
 });
 
-it('evolución: por mes en orden, sin fechas de relleno, y por año si hay más de 12 meses', () => {
-  const { por, puntos } = evolucion([...filas, ...unificarPartidos([fila('r', '2026-12-31', { fechaConfirmada: false })], [])]);
-  expect(por).toBe('mes');
-  expect(puntos.map((p) => [p.clave, p.totales.partidos])).toEqual([['2026-04', 2], ['2026-05', 2]]);
-  const largos = Array.from({ length: 13 }, (_, i) => fila(`${i}`, `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-05`));
-  expect(evolucion(unificarPartidos(largos, [])).puntos.map((p) => p.clave)).toEqual(['2025', '2026']);
+it('línea de tiempo: un carril por competencia, de viejo a nuevo y sin fechas de relleno', () => {
+  const { carriles, sinFecha } = carrilesPorCompetencia([...filas, ...unificarPartidos([fila('r', '2026-12-31', { fechaConfirmada: false })], [])], 'hits');
+  expect(sinFecha).toBe(1);
+  expect(carriles.map((c) => [c.nombre, c.puntos.map((p) => p.partidoId)])).toEqual([
+    ['Liga', ['a']], ['Sin competencia', ['rankeado', 'picado', 'b']],
+  ]);
+  expect(columnasDe(carriles).map((c) => [c.id, c.cambiaMes])).toEqual([['rankeado', true], ['picado', false], ['b', true], ['a', false]]);
 });
 
 it('efectividad sin throws no divide por cero', () => {

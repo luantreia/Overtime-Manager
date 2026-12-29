@@ -4,7 +4,9 @@ import SelectFiltro from './SelectFiltro';
 import TotalesCompactos from './TotalesCompactos';
 import { TotalesLinea } from './PartidoEstadisticaCard';
 import { useLodJugador } from '../../lod/hooks/useLodJugador';
-import { getDetalleRanking, getPuesto, getTemporadasRanking, type DetalleRanking, type TemporadaRanking } from '../../lod/services/lodJugadorService';
+import LineaTiempo from './LineaTiempo';
+import { carrilesDeRating, cuartoDe, nombreCuarto, sinTablaPropia, tramoDelHistorico, type LineaRanking } from '../../lod/utils/lineasRating';
+import { getCuartos, getDetalleRanking, getPuesto, type AmbitoRanking } from '../../lod/services/lodJugadorService';
 import { conSigno, RESULTADO_LABEL } from '../../lod/utils/lodJugador';
 import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { sumarTotales, type PartidoUnificado } from '../utils/misPartidos';
@@ -12,33 +14,19 @@ import { sumarTotales, type PartidoUnificado } from '../utils/misPartidos';
 const n = (v: number) => Math.round(v).toLocaleString('es-AR');
 const VACIO = 'rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500';
 
-/** Rating después de cada partido, del más viejo al más nuevo. */
-const LineaRating = ({ puntos }: { puntos: number[] }) => {
-  const min = Math.min(...puntos);
-  const alto = Math.max(1, Math.max(...puntos) - min);
-  const trazo = puntos.map((v, i) => `${(i / (puntos.length - 1)) * 1000},${150 - ((v - min) / alto) * 140}`).join(' ');
-  return (
-    <section aria-labelledby="titulo-rating" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-      <h2 id="titulo-rating" className="text-base font-semibold text-slate-900">Tu rating, partido a partido</h2>
-      <svg
-        role="img"
-        aria-label={`Empezó en ${n(puntos[0])} y ahora está en ${n(puntos[puntos.length - 1])}`}
-        viewBox="0 0 1000 160"
-        preserveAspectRatio="none"
-        className="mt-3 h-36 w-full text-brand-600"
-      >
-        <polyline points={trazo} fill="none" stroke="currentColor" strokeWidth={3} vectorEffect="non-scaling-stroke" />
-      </svg>
-      <p className="mt-1 flex justify-between text-xs tabular-nums text-slate-600">
-        <span>Inicio: {n(puntos[0])}</span>
-        <span>Ahora: {n(puntos[puntos.length - 1])}</span>
-      </p>
-    </section>
-  );
+type Resultado = { clave: string; lineas: LineaRanking[] | null; puesto: number | null };
+
+const cargarLinea = async (jugadorId: string, id: string, nombre: string, donde: Omit<AmbitoRanking, 'competenciaId'>): Promise<LineaRanking> => {
+  const ambito = { ...donde, competenciaId: id || null };
+  const propio = await getDetalleRanking(jugadorId, ambito);
+  if (propio.rating?.matchesPlayed || !sinTablaPropia(donde.temporada)) return { id, nombre, ...propio, esTramo: false };
+  const historico = await getDetalleRanking(jugadorId, { ...ambito, temporada: '' });
+  return { id, nombre, ...tramoDelHistorico(historico, donde.temporada), esTramo: true };
 };
 
 /**
- * Estadísticas en modo LoD: el ranking global o el de una competencia, histórico o de un cuarto.
+ * Estadísticas en modo LoD, histórico o de un cuarto. La línea de tiempo muestra el global y todas las
+ * competencias; «Ranking» elige de cuál son los números y la lista de partidos.
  * `filas` son los números cargados (throws, hits…) de los partidos LoD, si los hay.
  */
 const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: PartidoUnificado[] }) => {
@@ -46,51 +34,60 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
   const [ambito, setAmbito] = useState('');
   const [nivel, setNivel] = useState('');
   const [temporada, setTemporada] = useState('');
-  const [temporadas, setTemporadas] = useState<TemporadaRanking[]>([]);
-  const [detalle, setDetalle] = useState<{ clave: string; datos: DetalleRanking | null; puesto: number | null } | null>(null);
+  const [cuartos, setCuartos] = useState<string[]>([]);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
   const [intento, setIntento] = useState(0);
 
   const rankings = useMemo(() => datos?.rankings ?? [], [datos]);
-  const ambitos = [...new Map(rankings.map((r) => [r.competencia?._id ?? '', r.competencia?.nombre ?? 'Global'])).entries()]
-    .sort(([a], [b]) => Number(a !== '') - Number(b !== ''));
-  const ambitoActual = ambitos.some(([id]) => id === ambito) ? ambito : ambitos[0]?.[0] ?? '';
   // Vienen del que más jugaste al que menos: el primero es el que se abre.
-  const niveles = rankings
-    .filter((r) => (r.competencia?._id ?? '') === ambitoActual)
-    .map((r) => ({ clave: `${r.modalidad}|${r.categoria}`, texto: [r.modalidad, r.categoria].filter(Boolean).join(' · ') || 'General', r }));
+  const niveles = [...new Map(rankings.map((r) => [`${r.modalidad}|${r.categoria}`, r])).entries()]
+    .map(([clave, r]) => ({ clave, texto: [r.modalidad, r.categoria].filter(Boolean).join(' · ') || 'General', r }));
   const elegido = niveles.find((x) => x.clave === nivel) ?? niveles[0];
   const modalidad = elegido?.r.modalidad ?? null;
   const categoria = elegido?.r.categoria ?? null;
-  const temporadaActual = temporadas.some((t) => t._id === temporada) ? temporada : '';
   const hayRanking = Boolean(elegido);
+  const ambitos = useMemo(
+    () => rankings
+      .filter((r) => r.modalidad === modalidad && r.categoria === categoria)
+      .map((r) => ({ id: r.competencia?._id ?? '', nombre: r.competencia?.nombre ?? 'Global' }))
+      .sort((a, b) => Number(a.id !== '') - Number(b.id !== '')),
+    [rankings, modalidad, categoria],
+  );
+  const ambitoActual = ambitos.some((a) => a.id === ambito) ? ambito : ambitos[0]?.id ?? '';
+  // Los que tienen ranking en alguna de sus competencias y los que jugó, aunque no tuvieran tabla propia.
+  const opcionesCuarto = [...new Set([...cuartos, ...(datos?.partidos ?? []).filter((p) => p.delta !== null).map((p) => cuartoDe(p.fecha))])].sort().reverse();
+  const temporadaActual = opcionesCuarto.includes(temporada) ? temporada : '';
   const clave = [jugadorId, ambitoActual, modalidad, categoria, temporadaActual, intento].join('|');
 
   useEffect(() => {
-    if (!hayRanking) return;
     let vigente = true;
-    setTemporadas([]);
-    getTemporadasRanking(ambitoActual || null)
-      .then((t) => vigente && setTemporadas(t))
+    Promise.all(ambitos.map((a) => getCuartos(a.id || null)))
+      .then((listas) => vigente && setCuartos(listas.flat()))
       .catch((err) => console.error(err));
     return () => {
       vigente = false;
     };
-  }, [hayRanking, ambitoActual]);
+  }, [ambitos]);
 
   useEffect(() => {
     if (!hayRanking) return;
     let vigente = true;
-    const donde = { competenciaId: ambitoActual || null, modalidad, categoria, temporada: temporadaActual };
-    Promise.all([getDetalleRanking(jugadorId, donde), getPuesto(jugadorId, donde)])
-      .then(([d, puesto]) => vigente && setDetalle({ clave, datos: d, puesto }))
+    const donde = { modalidad, categoria, temporada: temporadaActual };
+    Promise.all([
+      Promise.all(ambitos.map((a) => cargarLinea(jugadorId, a.id, a.nombre, donde))),
+      getPuesto(jugadorId, { ...donde, competenciaId: ambitoActual || null }),
+    ])
+      .then(([lineas, puesto]) => vigente && setResultado({ clave, lineas, puesto }))
       .catch((err) => {
         console.error(err);
-        if (vigente) setDetalle({ clave, datos: null, puesto: null });
+        if (vigente) setResultado({ clave, lineas: null, puesto: null });
       });
     return () => {
       vigente = false;
     };
-  }, [hayRanking, jugadorId, ambitoActual, modalidad, categoria, temporadaActual, clave]);
+  }, [hayRanking, jugadorId, ambitos, ambitoActual, modalidad, categoria, temporadaActual, clave]);
+
+  const carriles = useMemo(() => carrilesDeRating(resultado?.lineas ?? []), [resultado]);
 
   const reintentar = (alTocar: () => void) => (
     <section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">
@@ -115,25 +112,22 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
     );
   }
 
-  const actual = detalle?.clave === clave ? detalle : null;
-  const rating = actual?.datos?.rating ?? null;
-  const historial = actual?.datos?.history.filter((h) => h.partidoId && typeof h.delta === 'number') ?? [];
-  const viejoANuevo = [...historial].reverse();
-  const puntos = viejoANuevo.length
-    ? [viejoANuevo[0].preRating, ...viejoANuevo.map((h) => h.postRating)].filter((v): v is number => typeof v === 'number')
-    : [];
+  const actual = resultado?.clave === clave ? resultado : null;
+  const linea = actual?.lineas?.find((l) => l.id === ambitoActual) ?? null;
+  const rating = linea?.rating ?? null;
+  const historial = linea?.history.filter((h) => h.partidoId && typeof h.delta === 'number') ?? [];
   const filaDe = new Map(filas.map((f) => [f.id, f]));
   const conNumeros = historial.flatMap((h) => filaDe.get(h.partidoId!._id) ?? []);
   const nombrePartido = new Map((datos?.partidos ?? []).map((p) => [p._id, p.competencia?.nombre ?? 'La Plaza']));
 
   let cuerpo;
   if (!actual) cuerpo = esperando;
-  else if (!actual.datos) cuerpo = reintentar(() => setIntento((i) => i + 1));
-  else if (!rating || !rating.matchesPlayed) cuerpo = <p className={VACIO}>No jugaste partidos de este ranking en esa temporada.</p>;
+  else if (!actual.lineas) cuerpo = reintentar(() => setIntento((i) => i + 1));
+  else if (!rating || !rating.matchesPlayed) cuerpo = <p className={VACIO}>No jugaste partidos de este ranking en esa temporada. Probá con otro en «Ranking».</p>;
   else {
     const tiles = [
       ['Rating', n(rating.rating)],
-      ['Puesto', actual.puesto ? `${actual.puesto}.º` : '–'],
+      ['Puesto', actual.puesto && !linea?.esTramo ? `${actual.puesto}.º` : '–'],
       ['Partidos', n(rating.matchesPlayed)],
       [rating.draws ? 'Gan. – emp. – perd.' : 'Gan. – perd.', [rating.wins, ...(rating.draws ? [rating.draws] : []), rating.losses].join(' – ')],
     ];
@@ -147,7 +141,6 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
             </div>
           ))}
         </dl>
-        {puntos.length > 1 ? <LineaRating puntos={puntos} /> : null}
         {conNumeros.some((f) => f.totales) ? <TotalesCompactos totales={sumarTotales(conNumeros)} /> : null}
         <section aria-labelledby="partidos-lod" className="space-y-3">
           <h2 id="partidos-lod" className="text-lg font-semibold text-slate-900">Partidos que movieron tu rating</h2>
@@ -180,15 +173,16 @@ const EstadisticasLod = ({ jugadorId, filas }: { jugadorId: string; filas: Parti
   return (
     <div className="min-w-0 space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <SelectFiltro etiqueta="Ranking" valor={ambitoActual} onChange={setAmbito} opciones={ambitos.map(([valor, texto]) => ({ valor, texto }))} />
+        <SelectFiltro etiqueta="Ranking" valor={ambitoActual} onChange={setAmbito} opciones={ambitos.map((a) => ({ valor: a.id, texto: a.nombre }))} />
         <SelectFiltro etiqueta="Modalidad" valor={elegido?.clave ?? ''} onChange={setNivel} opciones={niveles.map((x) => ({ valor: x.clave, texto: x.texto }))} />
         <SelectFiltro
           etiqueta="Temporada"
           valor={temporadaActual}
           onChange={setTemporada}
-          opciones={[{ valor: '', texto: 'Histórico' }, ...temporadas.map((t) => ({ valor: t._id, texto: t.nombre }))]}
+          opciones={[{ valor: '', texto: 'Histórico' }, ...opcionesCuarto.map((c) => ({ valor: c, texto: nombreCuarto(c) }))]}
         />
       </div>
+      {actual && carriles.length ? <LineaTiempo titulo="Rating, partido a partido" carriles={carriles} formato={String} activo={ambitoActual} /> : null}
       {cuerpo}
     </div>
   );
