@@ -4,6 +4,7 @@ import PlayerTeams from '../components/PlayerTeams';
 import ModalSolicitarIngreso from '../components/modals/ModalSolicitarIngreso';
 import SolicitudModal from '../../../shared/components/SolicitudModal/SolicitudModal';
 import PlayerSolicitudesEdicion from '../components/PlayerSolicitudesEdicion';
+import { idsQueAdministran } from '../../../shared/features/solicitudes/aprobacionFichaje';
 import PlayerStats from '../components/PlayerStats';
 import { updateJugador } from '../services/jugadorService';
 import { getEquiposDelJugador, getRelacionesPorJugadorRaw } from '../services/jugadorEquipoService';
@@ -200,7 +201,7 @@ const PlayerProfilePage: React.FC = () => {
               <PlayerTeams jugador={jugador} equipos={filtered} contratosPorEquipo={contratosPorEquipo} onEditarContrato={openEditarContratoModal} />
             );
           })()}
-          <PlayerSolicitudesEdicion jugadorId={jugador.id} administradores={jugador.administradores} />
+          <PlayerSolicitudesEdicion jugadorId={jugador.id} administradores={idsQueAdministran(jugador)} />
         </div>
       </div>
       <ModalSolicitarIngreso

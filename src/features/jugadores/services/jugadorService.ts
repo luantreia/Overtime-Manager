@@ -1,4 +1,5 @@
 import { authFetch } from '../../../shared/utils/authFetch';
+import { idDePersona } from '../../../shared/features/solicitudes/aprobacionFichaje';
 import type { Jugador } from '../../../types';
 
 // Normalizador ligero: respeta los datos que provienen del modelo backend.
@@ -15,7 +16,7 @@ const mapBackendJugador = (b: any): Jugador => {
     foto: b?.foto,
     nacionalidad: b?.nacionalidad,
     creadoPor: b?.creadoPor,
-    administradores: Array.isArray(b?.administradores) ? b.administradores : undefined,
+    administradores: Array.isArray(b?.administradores) ? b.administradores.map(idDePersona).filter(Boolean) : undefined,
     perfilReclamado: b?.perfilReclamado,
     // legacy/optional fields
     posicion: b?.posicion,

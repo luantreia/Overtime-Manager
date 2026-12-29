@@ -1,6 +1,7 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import { isValidObjectId, InvalidObjectIdError } from '../../../shared/utils/validateObjectId';
 import { leerItems } from '../../../shared/utils/paginacion';
+import { idsQueAdministran, type RefPersona } from '../../../shared/features/solicitudes/aprobacionFichaje';
 import type { Equipo } from '../../../types';
 
 export type UpdateEquipoPayload = {
@@ -45,6 +46,10 @@ export const getEquipo = async (equipoId: string): Promise<Equipo> => {
   const equipo = await authFetch<BackendEquipo>(`/equipos/${equipoId}`);
   return mapEquipo(equipo);
 };
+
+/** Quiénes administran el equipo, incluida la persona que lo creó. */
+export const getEquipoAdministradoresIds = async (equipoId: string): Promise<string[]> =>
+  idsQueAdministran(await authFetch<{ creadoPor?: RefPersona; administradores?: RefPersona[] }>(`/equipos/${equipoId}`));
 
 export interface EquipoOpcion {
   id: string;

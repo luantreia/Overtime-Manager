@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { getSolicitudesEdicion, actualizarSolicitudEdicion, cancelarSolicitudEdicion } from '../../../shared/features/solicitudes';
-import { getEquipo } from '../../equipo/services/equipoService';
-import { getUsuarioById, getAdminsEquipo } from '../../auth/services/usersService';
+import { getSolicitudesPendientes, actualizarSolicitudEdicion, cancelarSolicitudEdicion } from '../../../shared/features/solicitudes';
+import { getEquipo, getEquipoAdministradoresIds } from '../../equipo/services/equipoService';
+import { getUsuarioById } from '../../auth/services/usersService';
 import type { Usuario } from '../../../types';
 import type { ISolicitudEdicion } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
+import { idDePersona, permisosDeFichaje } from '../../../shared/features/solicitudes/aprobacionFichaje';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { getRelacionesPorJugadorRaw } from '../services/jugadorEquipoService';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -23,11 +24,9 @@ interface DatosEliminarJugadorEquipo {
 
 // removed unused union type
 
-const getCreadoPorId = (creadoPor: ISolicitudEdicion['creadoPor']): string =>
-  typeof creadoPor === 'string' ? creadoPor : creadoPor?._id ?? '';
-
 interface Props {
   jugadorId: string;
+  /** Quiénes administran la ficha, incluida la persona que la creó. */
   administradores?: string[];
 }
 
@@ -126,9 +125,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
 
     for (const equipoId of idsFaltantes) {
       try {
-        const admins = await getAdminsEquipo(equipoId);
-        const adminIds = admins.map((a: any) => (typeof a === 'string' ? a : a.id));
-        nuevosAdmins.set(equipoId, adminIds);
+        nuevosAdmins.set(equipoId, await getEquipoAdministradoresIds(equipoId));
       } catch (error) {
         console.error(`Error cargando admins equipo ${equipoId}:`, error);
         nuevosAdmins.set(equipoId, []);
@@ -147,8 +144,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
     try {
       setLoading(true);
       // Cargar todas las solicitudes pendientes (servicio central)
-      const resp = await getSolicitudesEdicion({ estado: 'pendiente' });
-      const todasPendientes = resp.solicitudes;
+      const todasPendientes = await getSolicitudesPendientes();
 
       // Obtener relaciones para este jugador para resolver contrato -> equipo
       const relaciones = await getRelacionesPorJugadorRaw(jugadorId);
@@ -166,7 +162,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
       // Filtrar las que están relacionadas con este jugador
       const relacionadas = todasPendientes.filter(solicitud => {
         // Mostrar solicitudes creadas por este usuario (puede cancelar)
-        if (getCreadoPorId(solicitud.creadoPor) === user?.id) {
+        if (idDePersona(solicitud.creadoPor) === user?.id) {
           return true;
         }
 
@@ -217,8 +213,8 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
 
       // Cargar usuarios creadores
       const creadorIds = relacionadas
-        .filter(s => getCreadoPorId(s.creadoPor) !== user?.id)
-        .map(s => getCreadoPorId(s.creadoPor));
+        .filter(s => idDePersona(s.creadoPor) !== user?.id)
+        .map(s => idDePersona(s.creadoPor));
 
       if (creadorIds.length > 0) {
         await cargarUsuariosCreadores(creadorIds);
@@ -293,56 +289,16 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
 
   // Función para determinar qué acciones puede hacer el usuario con esta solicitud
   const getAccionesDisponibles = (solicitud: ISolicitudEdicion) => {
-    const esSolicitante = getCreadoPorId(solicitud.creadoPor) === user?.id;
-    const esAdminGlobal = user?.rol === 'admin';
-    const esAdminJugadorActual = administradores.includes(user?.id || '');
-
-    // Si el usuario creó la solicitud, solo puede cancelarla
-    if (esSolicitante) {
-      return { puedeCancelar: true, puedeAprobar: false, puedeRechazar: false };
-    }
-
-    // Para solicitudes de jugador-equipo-crear
-    if (solicitud.tipo === 'jugador-equipo-crear') {
-      const datos = solicitud.datosPropuestos as unknown as DatosCrearJugadorEquipo;
-      const adminsEquipo = adminsEquipos.get(datos.equipoId) || [];
-      const esAdminEquipoActual = adminsEquipo.includes(user?.id || '');
-
-      // Determinar de qué lado se creó la solicitud
-      const creadorId = getCreadoPorId(solicitud.creadoPor);
-      const creadorEsAdminEquipo = adminsEquipo.includes(creadorId);
-      const creadorEsAdminJugador = administradores.includes(creadorId);
-
-      // Admin global siempre puede aprobar/rechazar
-      if (esAdminGlobal) {
-        return { puedeCancelar: false, puedeAprobar: true, puedeRechazar: true };
-      }
-
-      // Si la solicitud la creó un admin del equipo, debe aprobar un admin del jugador
-      if (creadorEsAdminEquipo && esAdminJugadorActual) {
-        return { puedeCancelar: false, puedeAprobar: true, puedeRechazar: true };
-      }
-
-      // Si la solicitud la creó un admin del jugador, debe aprobar un admin del equipo
-      if (creadorEsAdminJugador && esAdminEquipoActual) {
-        return { puedeCancelar: false, puedeAprobar: true, puedeRechazar: true };
-      }
-    }
-
-    // Para solicitudes de jugador-equipo-eliminar o editar: cualquiera de los admin (jugador o equipo) o admin global
-    if (solicitud.tipo === 'jugador-equipo-eliminar' || solicitud.tipo === 'jugador-equipo-editar') {
-      const datos = solicitud.datosPropuestos as unknown as DatosEliminarJugadorEquipo;
-      const contratoId = solicitud.tipo === 'jugador-equipo-eliminar' ? datos.contratoId : (solicitud.entidad as string | undefined);
-      const equipoId = contratoId ? contratoToEquipo.get(contratoId) : undefined;
-      const adminsEquipo = equipoId ? (adminsEquipos.get(equipoId) || []) : [];
-      const esAdminEquipoActual = adminsEquipo.includes(user?.id || '');
-
-      if (esAdminGlobal || esAdminEquipoActual || esAdminJugadorActual) {
-        return { puedeCancelar: false, puedeAprobar: true, puedeRechazar: true };
-      }
-    }
-
-    return { puedeCancelar: false, puedeAprobar: false, puedeRechazar: false };
+    const datos = solicitud.datosPropuestos as unknown as Partial<DatosCrearJugadorEquipo & DatosEliminarJugadorEquipo>;
+    const contratoId = datos?.contratoId ?? (solicitud.entidad as string | undefined);
+    const equipoId = solicitud.tipo === 'jugador-equipo-crear' ? datos?.equipoId : contratoToEquipo.get(contratoId ?? '');
+    return permisosDeFichaje({
+      tipo: solicitud.tipo,
+      creadoPor: solicitud.creadoPor,
+      adminsEquipo: adminsEquipos.get(equipoId ?? '') ?? [],
+      adminsJugador: administradores,
+      usuario: user,
+    });
   };
 
   return (
@@ -360,7 +316,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
         <ul className="space-y-3">
           {solicitudes.map((solicitud, index) => {
             const acciones = getAccionesDisponibles(solicitud);
-            const esSolicitante = getCreadoPorId(solicitud.creadoPor) === user?.id;
+            const esSolicitante = idDePersona(solicitud.creadoPor) === user?.id;
 
             return (
               <li key={`${solicitud._id}-${index}`} className="flex items-start justify-between gap-3 p-3 border border-slate-100 rounded-lg">
@@ -372,7 +328,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                         if (esSolicitante) {
                           return 'Enviada por ti';
                         }
-                        const creadorId = getCreadoPorId(solicitud.creadoPor);
+                        const creadorId = idDePersona(solicitud.creadoPor);
                         const userCreador = usuariosCreadores.get(creadorId);
                         if (userCreador) {
                           return userCreador.nombre;
@@ -413,9 +369,9 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                   <span className={`inline-flex shrink-0 items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getEstadoColor(solicitud.estado)}`}>
                     Pendiente
                   </span>
-                  {(acciones.puedeCancelar || acciones.puedeAprobar || acciones.puedeRechazar) && (
+                  {(acciones.puedeCancelar || acciones.puedeResponder) && (
                     <div className="flex flex-wrap gap-2">
-                      {acciones.puedeCancelar && !acciones.puedeAprobar && !acciones.puedeRechazar ? (
+                      {acciones.puedeCancelar ? (
                         <button
                           onClick={() => handleCancelar(solicitud._id)}
                           className="min-h-11 px-3 text-sm bg-slate-500 text-white rounded-lg hover:bg-slate-600"
@@ -425,24 +381,18 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                         </button>
                       ) : (
                         <>
-                          {acciones.puedeAprobar && (
-                            <button
-                              onClick={() => handleAprobar(solicitud._id)}
-                              className="min-h-11 px-3 text-sm bg-green-500 text-white rounded-lg hover:bg-green-600"
-                              title="Aprobar solicitud"
-                            >
-                              ✓
-                            </button>
-                          )}
-                          {acciones.puedeRechazar && (
-                            <button
-                              onClick={() => handleRechazar(solicitud._id)}
-                              className="min-h-11 px-3 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600"
-                              title="Rechazar solicitud"
-                            >
-                              ✗
-                            </button>
-                          )}
+                          <button
+                            onClick={() => handleAprobar(solicitud._id)}
+                            className="min-h-11 px-3 text-sm font-semibold bg-green-700 text-white rounded-lg hover:bg-green-800"
+                          >
+                            Aprobar
+                          </button>
+                          <button
+                            onClick={() => handleRechazar(solicitud._id)}
+                            className="min-h-11 px-3 text-sm font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700"
+                          >
+                            Rechazar
+                          </button>
                         </>
                       )}
                     </div>

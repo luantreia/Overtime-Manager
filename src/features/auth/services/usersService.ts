@@ -34,8 +34,3 @@ export const getAdminsJugador = async (jugadorId: string): Promise<AdminDeFicha[
   const response = await authFetch<AdminDeFicha[]>(`/jugadores/${jugadorId}/administradores`);
   return response;
 };
-
-export const getAdminsEquipo = async (equipoId: string): Promise<any[]> => {
-  const response = await authFetch<any[]>(`/equipos/${equipoId}/administradores`);
-  return response;
-};
