@@ -1,5 +1,6 @@
 import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import type { Carril } from '../../estadisticas/utils/lineaTiempo';
+import type { DetalleSet } from '../../estadisticas/utils/misPartidos';
 import type { DetalleRanking } from '../services/lodJugadorService';
 import { conSigno, RESULTADO_LABEL } from './lodJugador';
 
@@ -38,7 +39,8 @@ export const tramoDelHistorico = (historico: DetalleRanking, cuarto: string): Pi
   };
 };
 
-export const carrilesDeRating = (lineas: LineaRanking[]): Carril[] =>
+/** `setsDe`: los números set a set de los partidos que los tienen cargados. */
+export const carrilesDeRating = (lineas: LineaRanking[], setsDe: Map<string, DetalleSet[]> = new Map()): Carril[] =>
   lineas.flatMap((l) => {
     // Llega del más nuevo al más viejo; al revés, el orden de carga desempata los del mismo día.
     const puntos = [...l.history].reverse().flatMap((h) => {
@@ -47,9 +49,10 @@ export const carrilesDeRating = (lineas: LineaRanking[]): Carril[] =>
       return [{
         partidoId: h.partidoId._id,
         momento,
-        valor: Math.round(h.postRating),
+        valores: { rating: Math.round(h.postRating) },
         titulo: h.outcome ? RESULTADO_LABEL[h.outcome] : 'Jugaste',
         detalle: `${Math.round(h.postRating)} (${conSigno(h.delta)})`,
+        sets: setsDe.get(h.partidoId._id) ?? [],
       }];
     }).sort((a, b) => a.momento.getTime() - b.momento.getTime());
     if (!puntos.length) return [];

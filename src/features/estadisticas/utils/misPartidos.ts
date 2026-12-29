@@ -212,12 +212,20 @@ export const anioDe = (f: PartidoUnificado): string =>
 export type Metrica = keyof Totales | 'efectividad';
 export const METRICA_LABEL: Record<Metrica, string> = { ...CAMPO_LABEL, efectividad: 'Efectividad' };
 
+/**
+ * Colores de cada stat, validados para daltonismo sobre blanco. Naranja y verde quedan en el límite:
+ * por eso catches va además con línea punteada.
+ */
+export const COLOR_METRICA: Record<Metrica, string> = {
+  throws: '#0ea5e9', hits: '#f97316', outs: '#7c3aed', catches: '#15803d', efectividad: '#2341d9',
+};
+
 /** Efectividad: qué porcentaje de los throws terminó en hit. */
 export const valorDe = (t: Totales, metrica: Metrica): number =>
   metrica === 'efectividad' ? (t.throws ? Math.round((t.hits / t.throws) * 100) : 0) : t[metrica];
 
-/** Un carril por competencia con el valor de cada partido. Sin día confirmado no hay dónde ubicarlo. */
-export const carrilesPorCompetencia = (filas: PartidoUnificado[], metrica: Metrica): { carriles: Carril[]; sinFecha: number } => {
+/** Un carril por competencia con lo que valió cada stat en cada partido. Sin día confirmado no hay dónde ubicarlo. */
+export const carrilesPorCompetencia = (filas: PartidoUnificado[]): { carriles: Carril[]; sinFecha: number } => {
   const conNumeros = filas.filter((f) => f.totales);
   const carriles = new Map<string, Carril>();
   let sinFecha = 0;
@@ -235,9 +243,10 @@ export const carrilesPorCompetencia = (filas: PartidoUnificado[], metrica: Metri
     carril.puntos.push({
       partidoId: f.id,
       momento,
-      valor: valorDe(totales, metrica),
+      valores: { ...totales, efectividad: valorDe(totales, 'efectividad') },
       titulo: f.nombre,
       detalle: (Object.keys(CAMPO_LABEL) as (keyof Totales)[]).map((c) => `${CAMPO_LABEL[c]} ${totales[c]}`).join(' · '),
+      sets: f.sets,
     });
   }
   // Arriba, la que jugaste más recientemente.

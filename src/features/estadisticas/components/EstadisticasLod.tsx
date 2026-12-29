@@ -12,6 +12,7 @@ import { conSigno, RESULTADO_LABEL } from '../../lod/utils/lodJugador';
 import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { sumarTotales, type PartidoUnificado } from '../utils/misPartidos';
 
+const SERIES = [{ id: 'rating', nombre: 'Rating', color: '#2341d9' }];
 const n = (v: number) => Math.round(v).toLocaleString('es-AR');
 const VACIO = 'rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500';
 
@@ -88,7 +89,7 @@ const EstadisticasLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jug
     };
   }, [hayRanking, jugadorId, ambitos, ambitoActual, modalidad, categoria, temporadaActual, clave]);
 
-  const carriles = useMemo(() => carrilesDeRating(resultado?.lineas ?? []), [resultado]);
+  const carriles = useMemo(() => carrilesDeRating(resultado?.lineas ?? [], new Map(filas.map((f) => [f.id, f.sets]))), [resultado, filas]);
 
   const reintentar = (alTocar: () => void) => (
     <section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">
@@ -146,7 +147,7 @@ const EstadisticasLod = ({ jugadorId, jugador, filas }: { jugadorId: string; jug
             </div>
           ))}
         </dl>
-        {carriles.length ? <LineaTiempo titulo="Rating, partido a partido" bajada={[nombreAmbito, elegido?.texto, temporadaActual ? nombreCuarto(temporadaActual) : 'Histórico'].join(' · ')} carriles={carriles} formato={String} activo={ambitoActual} /> : sinPartidos}
+        {carriles.length ? <LineaTiempo titulo="Rating" bajada={[nombreAmbito, elegido?.texto, temporadaActual ? nombreCuarto(temporadaActual) : 'Histórico'].join(' · ')} carriles={carriles} series={SERIES} formato={String} activo={ambitoActual} /> : sinPartidos}
       </>
     );
     partidos = !historial.length ? sinPartidos : (
