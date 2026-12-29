@@ -3,18 +3,20 @@ import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
 /**
- * Barra de navegación de Overtime, la misma en todos los paneles y calcada de la de Overtime Public:
+ * Barra de navegación de Overtime, la misma en todas las apps:
  * marca a la izquierda, los destinos principales como íconos del mismo ancho y «Más» con el resto y
  * la cuenta. En celular los destinos bajan a una barra inferior y «Más» se abre como hoja.
  *
  * Mismo archivo en cada app: si se cambia acá, cambiarlo en las demás.
  */
 type Icono = ComponentType<SVGProps<SVGSVGElement>>;
-export type Destino = { to: string; label: string; Icon?: Icono; /** Pendientes de esa sección. */ pendientes?: number };
+export type Destino = { to: string; label: string; Icon?: Icono; /** Pendientes de esa sección. */ pendientes?: number; /** Es la campana: en escritorio va primera, donde está en las demás apps. */ aviso?: boolean };
 export type GrupoDestinos = { titulo?: string; links: Destino[] };
 
 type Props = {
   marca: string;
+  /** Imagen en lugar de las letras de `marca`. */
+  logo?: string;
   nombre: string;
   bajada: string;
   inicio: string;
@@ -27,7 +29,9 @@ type Props = {
   autenticado: boolean;
   /** Con qué cuenta se entró: la sesión se comparte entre las apps, así que conviene verlo. */
   cuenta?: string;
-  onSalir: () => void;
+  onSalir?: () => void;
+  /** Pie propio de «Más», en lugar de la cuenta y «Cerrar sesión»; `null` lo quita. */
+  pie?: ReactNode;
   /** Sin barra inferior ni posición fija, para apps de una sola sección con pantallas a alto completo. */
   simple?: boolean;
 };
@@ -47,7 +51,7 @@ const Punto = ({ n }: { n: number }) =>
   ) : null;
 
 export default function BarraNavegacion({
-  marca, nombre, bajada, inicio, principales, secundarias = [], contexto, arriba, autenticado, cuenta, onSalir, simple = false,
+  marca, logo, nombre, bajada, inicio, principales, secundarias = [], contexto, arriba, autenticado, cuenta, onSalir, pie, simple = false,
 }: Props) {
   const { pathname } = useLocation();
   const [abierto, setAbierto] = useState<null | 'escritorio' | 'celular'>(null);
@@ -72,6 +76,8 @@ export default function BarraNavegacion({
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', medir);
+      raiz.style.removeProperty('--alto-header');
+      raiz.style.removeProperty('--alto-barra-inferior');
     };
   }, [simple, autenticado]);
 
@@ -112,6 +118,7 @@ export default function BarraNavegacion({
     };
   }, [abierto, cerrarHoja]);
 
+  const enEscritorio = [...principales.filter((d) => d.aviso), ...principales.filter((d) => !d.aviso)];
   const resto = secundarias.flatMap((g) => g.links);
   const masActivo = resto.some((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
   const pendientesMas = resto.reduce((n, l) => n + (l.pendientes ?? 0), 0);
@@ -139,18 +146,22 @@ export default function BarraNavegacion({
           ))}
         </div>
       ))}
-      <div className="mt-1 border-t border-slate-100 px-2 pt-2">
-        {cuenta && <p className="truncate px-2 pb-1 text-xs text-muted">Entraste como {cuenta}</p>}
-        <button
-          type="button"
-          onClick={() => {
-            setAbierto(null);
-            onSalir();
-          }}
-          className="w-full rounded-lg px-2 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 lg:py-2"
-        >
-          Cerrar sesión
-        </button>
+      <div className={pie === null ? 'hidden' : 'mt-1 border-t border-slate-100 px-2 pt-2'}>
+        {pie !== undefined ? pie : (
+          <>
+            {cuenta && <p className="truncate px-2 pb-1 text-xs text-muted">Entraste como {cuenta}</p>}
+            <button
+              type="button"
+              onClick={() => {
+                setAbierto(null);
+                onSalir?.();
+              }}
+              className="w-full rounded-lg px-2 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 lg:py-2"
+            >
+              Cerrar sesión
+            </button>
+          </>
+        )}
       </div>
     </>
   );
@@ -159,11 +170,15 @@ export default function BarraNavegacion({
     <>
       <header ref={headerRef} className={`${simple ? 'relative' : 'sticky top-0'} z-40 border-b border-slate-200 bg-white/70 backdrop-blur`}>
         {arriba}
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:min-h-[4.25rem] sm:px-6">
           <NavLink to={inicio} className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90">
-            <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-500 text-xs font-bold text-white shadow shadow-brand-500/40 sm:h-10 sm:w-10 sm:text-sm">
-              {marca}
-            </span>
+            {logo ? (
+              <img src={logo} alt="" className="h-8 w-8 object-contain sm:h-10 sm:w-10" />
+            ) : (
+              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-500 text-xs font-bold text-white shadow shadow-brand-500/40 sm:h-10 sm:w-10 sm:text-sm">
+                {marca}
+              </span>
+            )}
             {/* Con selectores al lado, en celular el nombre no entra: queda para lectores de pantalla. */}
             <span className={`leading-tight ${contexto ? 'sr-only lg:not-sr-only' : ''}`}>
               <span className="block text-sm font-semibold text-slate-900">{nombre}</span>
@@ -175,7 +190,7 @@ export default function BarraNavegacion({
             {contexto}
             {autenticado ? (
               <nav aria-label="Navegación" className={`${simple ? 'flex' : 'hidden lg:flex'} shrink-0 items-center gap-2 text-sm font-medium text-slate-600`}>
-                {principales.map(({ to, label, Icon, pendientes = 0 }) => (
+                {enEscritorio.map(({ to, label, Icon, pendientes = 0 }) => (
                   <NavLink
                     key={to}
                     to={to}

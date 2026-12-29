@@ -3,13 +3,13 @@ import {
   BellIcon,
   BoltIcon,
   ChartBarIcon,
-  ClipboardDocumentListIcon,
+  CalendarDaysIcon,
   HomeIcon,
   IdentificationIcon,
   MapPinIcon,
   TrophyIcon,
   UserCircleIcon,
-  UsersIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import BarraNavegacion from '../../shared/components/BarraNavegacion';
 import { useAuth } from '../providers/AuthContext';
@@ -41,14 +41,14 @@ export default function Navbar() {
       }
       principales={[
         { to: '/dashboard', label: 'Inicio', Icon: HomeIcon },
-        { to: '/partidos', label: 'Partidos', Icon: ClipboardDocumentListIcon },
+        { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
         { to: '/entrenamientos', label: 'Entrenamientos', Icon: BoltIcon },
         { to: '/estadisticas', label: 'Estadísticas', Icon: ChartBarIcon },
       ]}
       secundarias={[
         {
           links: [
-            { to: '/equipo', label: 'Equipo', Icon: UsersIcon },
+            { to: '/equipo', label: 'Equipo', Icon: ShieldCheckIcon },
             { to: '/jugadores', label: 'Ficha del jugador', Icon: IdentificationIcon },
             { to: '/competencias', label: 'Competencias', Icon: TrophyIcon },
             { to: '/plaza', label: 'La Plaza', Icon: MapPinIcon },

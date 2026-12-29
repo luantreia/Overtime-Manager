@@ -11,11 +11,9 @@ export default function ContextoJugador() {
   const { jugadores } = useJugador();
 
   return (
-    <div role="group" aria-label="Jugador y equipo activos" className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-md lg:justify-end">
-      <div className="min-w-0 flex-1 lg:text-right">
-        <PlayerSelector compacto />
-      </div>
-      {jugadores.length > 0 ? <TeamSelector compacto /> : null}
+    <div role="group" aria-label="Jugador y equipo activos" className="flex min-w-0 flex-1 items-center gap-2 lg:justify-end">
+      <PlayerSelector />
+      {jugadores.length > 0 ? <TeamSelector /> : null}
     </div>
   );
 }

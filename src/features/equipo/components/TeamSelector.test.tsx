@@ -13,7 +13,7 @@ const Estado = () => {
 };
 const montar = (equipos: string[]) => {
   (getEquiposDelJugador as jest.Mock).mockResolvedValue(equipos.map((nombre) => ({ id: nombre, nombre })));
-  return render(<EquipoProvider><TeamSelector compacto /><Estado /></EquipoProvider>);
+  return render(<EquipoProvider><TeamSelector /><Estado /></EquipoProvider>);
 };
 const opciones = async () => {
   fireEvent.click(await screen.findByRole('button', { name: /Equipo o LoD/ }));

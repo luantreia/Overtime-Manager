@@ -79,13 +79,13 @@ export default function CampanaAvisos() {
         aria-label={etiqueta}
         aria-haspopup="dialog"
         aria-expanded={abierto}
-        className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg sm:h-10 sm:w-10 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors [touch-action:manipulation] hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:h-10 lg:w-14"
       >
         <BellIcon className="h-6 w-6" aria-hidden="true" />
         {noLeidas > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -right-0.5 -top-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-600 px-1 text-2xs font-semibold text-white"
+            className="absolute right-[calc(50%-1.1rem)] top-0.5 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-brand-600 px-1 text-2xs font-bold leading-4 text-white"
           >
             {noLeidas > 99 ? '99+' : noLeidas}
           </span>
