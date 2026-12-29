@@ -36,7 +36,8 @@ export const cambioDe = (metrica: MetricaJuego, ahora: number | null, antes: num
   const diferencia = ahora - antes;
   const minima = metrica === 'efectividad' ? 3 : Math.max(0.3, antes * 0.1);
   if (Math.abs(diferencia) < minima) return 'igual';
-  return diferencia > 0 === (metrica !== 'outs') ? 'mejor' : 'peor';
+  const favorable = metrica === 'outs' ? diferencia < 0 : diferencia > 0;
+  return favorable ? 'mejor' : 'peor';
 };
 
 export interface Tendencia {
