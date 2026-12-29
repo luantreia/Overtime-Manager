@@ -27,8 +27,11 @@ export const quitarAdminJugador = async (jugadorId: string, adminId: string) => 
   return response;
 };
 
-export const getAdminsJugador = async (jugadorId: string): Promise<any[]> => {
-  const response = await authFetch<any[]>(`/jugadores/${jugadorId}/administradores`);
+/** El email viene sólo si quien pregunta administra la ficha. */
+type AdminDeFicha = { _id: string; nombre?: string; email?: string };
+
+export const getAdminsJugador = async (jugadorId: string): Promise<AdminDeFicha[]> => {
+  const response = await authFetch<AdminDeFicha[]>(`/jugadores/${jugadorId}/administradores`);
   return response;
 };
 

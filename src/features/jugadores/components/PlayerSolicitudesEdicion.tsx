@@ -375,7 +375,7 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                         const creadorId = getCreadoPorId(solicitud.creadoPor);
                         const userCreador = usuariosCreadores.get(creadorId);
                         if (userCreador) {
-                          return `${userCreador.nombre} (${userCreador.email})`;
+                          return userCreador.nombre;
                         }
                         return `Usuario ${creadorId.slice(-6)}`; // fallback con últimos 6 chars
                       })();

@@ -5,7 +5,7 @@ import SolicitudModal from '../../../shared/components/SolicitudModal/SolicitudM
 import ModalGestionAdministradoresEntidad from '../../../shared/components/modalGestionAdministradoresEntidad/ModalGestionAdministradoresEntidad';
 import { authFetch } from '../../../shared/utils/authFetch';
 import { getJugadores, generarInvitacion } from '../../jugadores/services/jugadorService';
-import { getUsuarioById, agregarAdminJugador, quitarAdminJugador, getAdminsJugador } from '../../auth/services/usersService';
+import { agregarAdminJugador, quitarAdminJugador, getAdminsJugador } from '../../auth/services/usersService';
 import type { SolicitudEdicionTipo } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 import type { Jugador } from '../../../types';
 import { DT_URL, PARTIDO_URL, ROLES_PLANILLERO_PARTIDO } from '../appsUrls';
@@ -116,19 +116,14 @@ const GestionSection = () => {
   };
   const getAdmins = useCallback(async (entityId: string) => {
     try {
-      const adminIds = await getAdminsJugador(entityId);
-      if (!adminIds || adminIds.length === 0) return { administradores: [] };
-      const administradores = await Promise.all(
-        adminIds.map(async (id: string) => {
-          try {
-            const u = await getUsuarioById(id);
-            return { _id: id, nombre: u.nombre || 'Sin nombre', email: u.email || 'Sin email' };
-          } catch {
-            return { _id: id, nombre: 'Usuario no encontrado', email: 'N/A' };
-          }
-        })
-      );
-      return { administradores };
+      const admins = await getAdminsJugador(entityId);
+      return {
+        administradores: (admins ?? []).map((a) => ({
+          _id: a._id,
+          nombre: a.nombre || 'Sin nombre',
+          email: a.email || 'Sin email',
+        })),
+      };
     } catch (error) {
       console.error('Error cargando administradores:', error);
       return { administradores: [] };
