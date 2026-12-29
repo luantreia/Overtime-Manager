@@ -31,8 +31,8 @@ const DondeRindo = ({ filas, filtros, dimension, onDimension }: Props) => {
             </caption>
             <thead>
               <tr className="text-2xs text-slate-600 sm:text-xs">
-                <th scope="col" className="w-[34%] px-3 py-2 text-left font-semibold sm:px-4">{DIMENSION_LABEL[dimension]}</th>
-                {METRICAS_JUEGO.map((m) => <th key={m} scope="col" className="px-1 py-2 text-center font-semibold">{JUEGO_LABEL[m]}</th>)}
+                <th scope="col" className="w-[31%] px-3 py-2 text-left font-semibold sm:px-4">{DIMENSION_LABEL[dimension]}</th>
+                {METRICAS_JUEGO.map((m) => <th key={m} scope="col" className={`py-2 text-center font-semibold ${m === 'efectividad' ? 'w-[22%]' : ''}`}>{JUEGO_LABEL[m]}</th>)}
               </tr>
             </thead>
             <tbody>

@@ -56,6 +56,12 @@ it('un filtro que ya no existe cuenta como «todos», y se puede comparar sin su
   expect(filtrar(filas, foam, 'modalidad')).toHaveLength(2);
 });
 
+it('un partido con sólo tu planilla no se esconde por no tener modalidad', () => {
+  const sinDato = { ...unir(fila(1, 2, { modalidad: null }))[0], totales: null };
+  expect(filtrar([sinDato], { ...nada, modalidad: 'Foam' })).toHaveLength(1);
+  expect(filtrar(unir(fila(1, 2, { modalidad: null })), { ...nada, modalidad: 'Foam' })).toHaveLength(0);
+});
+
 it('mejores y flojos no repiten partidos', () => {
   const seis = unir(...[1, 2, 3, 4, 5, 6].map((n) => fila(n, n)));
   const { mejores, flojos } = destacados(seis, 'hits');

@@ -98,8 +98,9 @@ export const valorEn = (f: PartidoUnificado, dimension: Dimension): string => {
 
 export type Filtros = Record<Dimension, string>;
 
+/** Los partidos con sólo tu planilla no traen modalidad ni categoría: si falta el dato, no se esconden. */
 export const filtrar = (filas: PartidoUnificado[], filtros: Filtros, sin?: Dimension): PartidoUnificado[] =>
-  filas.filter((f) => DIMENSIONES.every((d) => d === sin || !filtros[d] || valorEn(f, d) === filtros[d]));
+  filas.filter((f) => DIMENSIONES.every((d) => d === sin || !filtros[d] || valorEn(f, d) === filtros[d] || (!f.totales && !valorEn(f, d))));
 
 /** Opciones que quedan con los filtros anteriores. Uno que ya no existe cuenta como «todos». */
 export const resolverFiltros = (filas: PartidoUnificado[], pedidos: Filtros) => {

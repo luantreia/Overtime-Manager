@@ -58,19 +58,19 @@ const MarcoEstadisticas = ({ titulo, tituloSiempre = false, pestanas, filtros, a
             items={pestanas.map(({ id, label }) => ({ id, label }))}
             value={actual.id}
             onChange={cambiar}
-            className="min-w-0 flex-1 !p-0.5 sm:flex-none [&>button]:min-h-[44px] [&>button]:flex-1 [&>button]:px-2 sm:[&>button]:px-4"
+            className="min-w-0 flex-1 !p-0.5 sm:flex-none [&>button]:min-h-[44px] [&>button]:flex-1 [&>button]:px-1.5 sm:[&>button]:px-4"
           />
           <button
             ref={botonFiltros}
             type="button"
             aria-haspopup="dialog"
             onClick={() => setAbierto(true)}
-            className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${
+            className={`relative inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${
               activos ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <AdjustmentsHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-            <span className={pestanas.length > 2 ? 'sr-only sm:not-sr-only' : ''}>Filtros</span>{activos ? <span className="tabular-nums">({activos})</span> : null}
+            <span className={pestanas.length > 2 ? 'sr-only sm:not-sr-only' : ''}>Filtros</span>{activos ? <span className={`tabular-nums ${pestanas.length > 2 ? 'absolute -right-1.5 -top-1.5 rounded-full bg-brand-600 px-1.5 text-2xs text-white sm:static sm:bg-transparent sm:p-0 sm:text-sm sm:text-brand-700' : ''}`}>{activos}</span> : null}
           </button>
         </div>
         <TabPanel
