@@ -8,7 +8,7 @@ export interface Aviso {
   mensaje: string;
   /** Ruta interna de la app destino (p. ej. "/entrenamientos"). Puede venir vacía. */
   link: string;
-  app: 'manager' | 'dt';
+  app: 'manager' | 'dt' | 'organizaciones';
   entidad: string | null;
   entidadId: string | null;
   leida: boolean;

@@ -10,9 +10,15 @@ import {
 } from '../hooks/useAvisos';
 import type { Aviso } from '../services/avisosService';
 import { tiempoRelativo } from '../utils/tiempoRelativo';
-import { DT_URL } from '../../perfil/appsUrls';
+import { DT_URL, ORGANIZACIONES_URL } from '../../perfil/appsUrls';
 
-const urlAvisoDt = (aviso: Aviso) => `${DT_URL.replace(/\/$/, '')}${aviso.link || ''}`;
+// Los avisos de los otros paneles se abren allá: las apps no comparten rutas.
+const OTRO_PANEL = {
+  dt: { url: DT_URL, texto: 'Abrir en el panel de DT' },
+  organizaciones: { url: ORGANIZACIONES_URL, texto: 'Abrir en el panel de la organización' },
+};
+const otroPanel = (aviso: Aviso) => (aviso.app === 'organizaciones' ? OTRO_PANEL.organizaciones : OTRO_PANEL.dt);
+const urlAviso = (aviso: Aviso) => `${otroPanel(aviso).url.replace(/\/$/, '')}${aviso.link || ''}`;
 
 /**
  * Campana de avisos con su panel (últimos 10). Es un desplegable, no un modal: se cierra con
@@ -154,11 +160,11 @@ export default function CampanaAvisos() {
                       <div>
                         <ContenidoAviso aviso={aviso} />
                         <a
-                          href={urlAvisoDt(aviso)}
+                          href={urlAviso(aviso)}
                           onClick={() => void marcarAvisoComoLeido(aviso._id)}
                           className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-brand-600 hover:text-brand-700 sm:min-h-0"
                         >
-                          Abrir en el panel de DT
+                          {otroPanel(aviso).texto}
                         </a>
                       </div>
                     )}
