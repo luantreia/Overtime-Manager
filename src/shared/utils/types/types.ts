@@ -120,6 +120,10 @@ export interface TemporadaJugador {
   fechaInicio?: string;
   fechaFin?: string | null;
   estado?: 'aceptado' | 'baja' | 'suspendido' | 'activo';
+  /** La temporada está cerrada, tenga o no fecha de fin. */
+  finalizada?: boolean;
+  /** false: la juega su equipo, pero la organización no lo anotó en la lista de jugadores. */
+  enLista?: boolean;
   rol?: string;
   descripcion?: string;
 }

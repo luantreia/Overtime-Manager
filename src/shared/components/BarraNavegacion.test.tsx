@@ -3,14 +3,14 @@ import { MemoryRouter } from 'react-router-dom';
 import BarraNavegacion from './BarraNavegacion';
 
 const onSalir = jest.fn();
-const montar = (autenticado = true) =>
+const montar = (autenticado = true, cuenta: string | undefined = 'Ana') =>
   render(
     <MemoryRouter initialEntries={['/inicio']}>
       <BarraNavegacion
         marca="X" nombre="App" bajada="Panel" inicio="/inicio"
         principales={[{ to: '/inicio', label: 'Inicio' }]}
         secundarias={[{ links: [{ to: '/avisos', label: 'Avisos', pendientes: 3 }] }]}
-        autenticado={autenticado} cuenta="Ana" onSalir={onSalir}
+        autenticado={autenticado} cuenta={cuenta} onSalir={onSalir}
       />
     </MemoryRouter>,
   );
@@ -44,7 +44,12 @@ it('avisa los pendientes sin abrir «Más», dice con qué cuenta se entró y pe
 });
 
 it('sin sesión sólo ofrece iniciarla', () => {
-  montar(false);
+  montar(false, '');
   expect(screen.queryAllByRole('button')).toHaveLength(0);
   expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe('/login');
+});
+
+it('con una cuenta sin acceso no ofrece iniciar sesión', () => {
+  montar(false, 'Ana');
+  expect(screen.queryByRole('link', { name: 'Iniciar sesión' })).toBeNull();
 });

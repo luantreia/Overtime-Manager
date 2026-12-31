@@ -35,6 +35,8 @@ const TemporadasPage = () => {
           const fechaFinA = a.fechaFin ? new Date(a.fechaFin) : null;
           const fechaFinB = b.fechaFin ? new Date(b.fechaFin) : null;
 
+          if (Boolean(a.finalizada) !== Boolean(b.finalizada)) return a.finalizada ? 1 : -1;
+
           // Ambas sin fecha de fin (activas) - mantener orden relativo
           if (!fechaFinA && !fechaFinB) return 0;
 
@@ -87,7 +89,7 @@ const TemporadasPage = () => {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold text-slate-900">Temporadas</h1>
         <p className="text-sm text-slate-500">
-          Temporadas en las que participa {jugadorSeleccionado.nombre} con sus equipos.
+          Temporadas que juegan los equipos de {jugadorSeleccionado.nombre}.
         </p>
       </header>
 
@@ -110,8 +112,8 @@ const TemporadasPage = () => {
             const ahora = new Date();
             const fechaFin = temporada.fechaFin ? new Date(temporada.fechaFin) : null;
             const fechaInicio = temporada.fechaInicio ? new Date(temporada.fechaInicio) : null;
-            const estaActiva = !fechaFin || fechaFin > ahora;
-            const estaProxima = fechaInicio && fechaInicio > ahora;
+            const estaActiva = !temporada.finalizada && (!fechaFin || fechaFin > ahora);
+            const estaProxima = estaActiva && fechaInicio && fechaInicio > ahora;
 
             return (
               // El backend manda el id de la temporada, no el del contrato: si un jugador tiene
@@ -158,6 +160,9 @@ const TemporadasPage = () => {
                   {temporada.fechaInicio && temporada.fechaFin && (
                     <p><span className="font-medium">Período:</span> {new Date(temporada.fechaInicio).toLocaleDateString('es-AR')} - {new Date(temporada.fechaFin).toLocaleDateString('es-AR')}</p>
                   )}
+                  {temporada.enLista === false && estaActiva && (
+                    <p className="text-slate-500">La juega tu equipo. La organización todavía no te anotó en su lista de jugadores.</p>
+                  )}
                   {temporada.descripcion && (
                     <p className="mt-3 text-slate-500">{temporada.descripcion}</p>
                   )}
@@ -168,7 +173,7 @@ const TemporadasPage = () => {
         </section>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-4 py-6 text-center text-sm text-slate-500">
-          No participás en ninguna temporada actualmente.
+          Tus equipos todavía no están anotados en ninguna temporada.
         </div>
       )}
 
