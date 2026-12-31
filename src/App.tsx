@@ -8,6 +8,7 @@ import PartidoDetallePage from './features/partidos/pages/PartidoDetallePage';
 import EstadisticasPage from './features/estadisticas/pages/EstadisticasPage';
 import EntrenamientosPage from './features/entrenamientos/pages/EntrenamientosPage';
 import NotificacionesPage from './features/notificaciones/pages/NotificacionesPage';
+import ArbitrosPage from './features/arbitraje/ArbitrosPage';
 import PerfilPage from './features/perfil/pages/PerfilPage';
 import LoginPage from './features/auth/pages/LoginPage';
 import OlvidePasswordPage from './features/auth/pages/OlvidePasswordPage';
@@ -112,6 +113,14 @@ const App = () => {
             element={
               <ProtectedRoute>
                 <EstadisticasPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/arbitros"
+            element={
+              <ProtectedRoute>
+                <ArbitrosPage />
               </ProtectedRoute>
             }
           />
