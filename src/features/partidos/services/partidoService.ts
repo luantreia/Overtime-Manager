@@ -16,6 +16,8 @@ export type PartidoMapeado = Partido & {
   // Instante original (ISO UTC) tal como lo devuelve el backend. Usar este campo para comparar
   // fechas: `fecha` y `hora` ya están expresados en hora local.
   fechaISO: string;
+  /** El fixture se arma sin día: `fecha` es un relleno hasta que la organización lo pone. */
+  fechaAConfirmar?: boolean;
 };
 
 export type EquipoReferencia = string | { _id: string };
@@ -71,6 +73,7 @@ type BackendPartido = {
   _id: string;
   nombrePartido?: string;
   fecha: string;
+  fechaConfirmada?: boolean;
   ubicacion?: string;
   competencia?: BackendCompetencia | string;
   equipoLocal?: BackendEquipoRef | string;
@@ -160,6 +163,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     escenario: partido.ubicacion,
     competencia,
     fechaISO: partido.fecha,
+    fechaAConfirmar: partido.fechaConfirmada === false,
   };
 
   if (estado === 'finalizado') {

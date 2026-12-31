@@ -149,6 +149,8 @@ export interface Partido {
   id: string;
   fecha: string;
   hora?: string;
+  /** El fixture se arma sin día: `fecha` es un relleno hasta que la organización lo pone. */
+  fechaAConfirmar?: boolean;
   rival?: string;
   equipoLocal?: {
     _id: string;

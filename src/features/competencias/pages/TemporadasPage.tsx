@@ -156,7 +156,7 @@ const TemporadasPage = () => {
                   <p><span className="font-medium">Modalidad:</span> {temporada.competencia.modalidad}</p>
                   <p><span className="font-medium">Categoría:</span> {temporada.competencia.categoria}</p>
                   {temporada.fechaInicio && temporada.fechaFin && (
-                    <p><span className="font-medium">Período:</span> {new Date(temporada.fechaInicio).toLocaleDateString()} - {new Date(temporada.fechaFin).toLocaleDateString()}</p>
+                    <p><span className="font-medium">Período:</span> {new Date(temporada.fechaInicio).toLocaleDateString('es-AR')} - {new Date(temporada.fechaFin).toLocaleDateString('es-AR')}</p>
                   )}
                   {temporada.descripcion && (
                     <p className="mt-3 text-slate-500">{temporada.descripcion}</p>

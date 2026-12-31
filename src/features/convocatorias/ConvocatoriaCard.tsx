@@ -64,7 +64,7 @@ const ConvocatoriaCard = ({ convocatoria: c, onCambio }: { convocatoria: MiConvo
       <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{c.equipo.nombre} · {c.jugador}</p>
       <h3 className="mt-0.5 font-semibold text-slate-900">vs {c.rival ?? 'rival a confirmar'}</h3>
       <p className="mt-1 text-sm text-slate-600 first-letter:uppercase">
-        {new Date(c.fecha).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+        {new Date(c.fecha).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
       </p>
       {c.lugar && <p className="text-sm text-slate-600">{c.lugar}</p>}
       {['cancelado', 'suspendido'].includes(c.estadoPartido) && <p className="mt-1 text-sm font-semibold text-rose-700">Partido {c.estadoPartido}</p>}

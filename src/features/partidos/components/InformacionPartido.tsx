@@ -171,7 +171,7 @@ export const InformacionPartido = ({ partidoId }: InformacionPartidoProps) => {
           </p>
         </div>
         <p className="mt-3 text-xs text-slate-600">
-          {partido.fecha ? formatFechaPartido(partido.fecha) : 'Sin fecha'}
+          {partido.fechaConfirmada === false ? 'Fecha a confirmar' : partido.fecha ? formatFechaPartido(partido.fecha) : 'Sin fecha'}
         </p>
       </div>
 

@@ -473,7 +473,7 @@ const PlazaExplorar: React.FC = () => {
                   <div className="space-y-2 text-sm text-slate-500">
                     <div className="flex items-center gap-2">
                       <CalendarIcon className="h-4 w-4 shrink-0" />
-                      <span>{new Date(lobby.scheduledDate).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{new Date(lobby.scheduledDate).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPinIcon className="h-4 w-4 shrink-0" />

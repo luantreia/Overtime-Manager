@@ -56,7 +56,7 @@ const CalendarioSection = ({ entrenamientos, partidosPorEquipo, lod, cargando, o
         .flatMap(([, lista]) => lista.map((p) => [p.id, p] as const)),
     );
     const dePartidos = [...partidos.values()].flatMap((p): EventoCalendario[] => {
-      const inicio = fechaDePartido(p.fechaISO);
+      const inicio = p.fechaAConfirmar ? null : fechaDePartido(p.fechaISO);
       return inicio ? [{
       id: p.id,
       inicio,

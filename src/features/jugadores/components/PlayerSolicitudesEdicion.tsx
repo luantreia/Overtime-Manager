@@ -346,8 +346,8 @@ const PlayerSolicitudesEdicion: React.FC<Props> = ({ jugadorId, administradores 
                         return (
                           <>
                             Equipo: {nombreEquipo}<br/>
-                            {datos.fechaInicio && `Desde: ${new Date(datos.fechaInicio).toLocaleDateString()}`}<br/>
-                            {datos.fechaFin && `Hasta: ${new Date(datos.fechaFin).toLocaleDateString()}`}
+                            {datos.fechaInicio && `Desde: ${new Date(datos.fechaInicio).toLocaleDateString('es-AR')}`}<br/>
+                            {datos.fechaFin && `Hasta: ${new Date(datos.fechaFin).toLocaleDateString('es-AR')}`}
                           </>
                         );
                       })()}

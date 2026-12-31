@@ -101,7 +101,7 @@ const DashboardPage = () => {
         // fechaISO es el instante real; `fecha` ya viene en hora local (YYYY-MM-DD) y no sirve
         // para parsear con new Date() sin correr el día.
         const fecha = fechaDePartido(p.fechaISO);
-        if (!fecha) return false;
+        if (!fecha || p.fechaAConfirmar) return false;
         const fechaSinHora = new Date(fecha);
         fechaSinHora.setHours(0, 0, 0, 0);
         if (p.estado === 'finalizado' || p.estado === 'cancelado' || p.estado === 'suspendido') return false;

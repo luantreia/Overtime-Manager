@@ -29,7 +29,9 @@ const PartidoCard = ({ partido, variante = 'proximo', actions, onClick, to, comp
   // `onClick` tiene prioridad; si no, `to` navega al detalle del partido.
   const alHacerClick = onClick ?? (to ? () => navigate(to) : undefined);
 
-  const fechaTexto = partido.fecha
+  const fechaTexto = partido.fechaAConfirmar
+    ? 'Fecha a confirmar'
+    : partido.fecha
     ? formatFechaPartido(partido.hora ? `${partido.fecha}T${partido.hora}` : partido.fecha)
     : 'Fecha no disponible';
 
